@@ -228,7 +228,7 @@ const ColumnVisibilityModal = ({ isOpen, onClose, columns, visibleColumns, onTog
 const allColumns = [
     // Core Identification (matching Laravel table order)
     { key: 'id', label: 'ID', width: '60px' },
-    { key: 'apiName', label: 'API Name', width: '140px' },
+    { key: 'apiName', label: 'Against', width: '140px' },
     { key: 'stockNo', label: 'Stock No', width: '130px', required: true },
     { key: 'status', label: 'Status', width: '100px' },
     
@@ -897,10 +897,11 @@ const Inventory = () => {
             return <span style={{ fontFamily: 'monospace' }}>{rowNumber}</span>;
         }
 
-        // API source name (from the DB api_clients table)
+        // Owning source: API client or the user who imported the CSV.
         if (column.key === 'apiName') {
-            return diamond.api_client_name
-                ? <span>{diamond.api_client_name}</span>
+            const sourceName = diamond.source_name || diamond.api_client_name;
+            return sourceName
+                ? <span>{sourceName}</span>
                 : <span style={{ color: 'var(--color-text-light)' }}>-</span>;
         }
 

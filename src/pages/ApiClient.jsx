@@ -3,6 +3,7 @@ import { Plus, Trash2, Globe, Pencil, X, Loader2 } from 'lucide-react';
 import Layout from '../components/Layout';
 import diamondApi from '../apis/diamond';
 import { useToast } from '../context/ToastContext';
+import ImportPanel from './ImportPanel';
 
 const createEmptyForm = () => ({
     name: '',
@@ -11,6 +12,23 @@ const createEmptyForm = () => ({
 
 const ApiClientPage = () => {
     const { showToast } = useToast();
+
+    const [activeTab, setActiveTab] = useState(() =>
+        new URLSearchParams(window.location.search).get('tab') === 'import' ? 'import' : 'clients'
+    );
+
+    const selectTab = (tab) => {
+        setActiveTab(tab);
+        const url = new URL(window.location.href);
+
+        if (tab === 'import') {
+            url.searchParams.set('tab', 'import');
+        } else {
+            url.searchParams.delete('tab');
+        }
+
+        window.history.replaceState({}, '', url);
+    };
 
     const [apiClients, setApiClients] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -136,6 +154,25 @@ const ApiClientPage = () => {
 
     return (
         <Layout>
+            <div className="page-tabs">
+                <button
+                    type="button"
+                    className={`page-tab${activeTab === 'clients' ? ' active' : ''}`}
+                    onClick={() => selectTab('clients')}
+                >
+                    API / FTP Clients
+                </button>
+                <button
+                    type="button"
+                    className={`page-tab${activeTab === 'import' ? ' active' : ''}`}
+                    onClick={() => selectTab('import')}
+                >
+                    Import
+                </button>
+            </div>
+
+            {activeTab === 'clients' ? (
+                <>
             <div className="table-header">
                 <h1 className="table-title">API / FTP Client</h1>
                 <div className="table-actions">
@@ -329,6 +366,10 @@ const ApiClientPage = () => {
                     to { transform: rotate(360deg); }
                 }
             `}</style>
+                </>
+            ) : (
+                <ImportPanel />
+            )}
         </Layout>
     );
 };
