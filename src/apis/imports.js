@@ -11,13 +11,9 @@ export const importsApi = {
         return response.data;
     },
 
-    upload: async (file, apiClientEncryptedId) => {
+    upload: async (file) => {
         const formData = new FormData();
         formData.append('file', file);
-
-        if (apiClientEncryptedId) {
-            formData.append('api_client_encrypted_id', apiClientEncryptedId);
-        }
 
         const response = await api.post('/imports', formData, {
             headers: { 'Content-Type': 'multipart/form-data' },
@@ -25,19 +21,21 @@ export const importsApi = {
         return response.data;
     },
 
-    parse: async (encryptedId) => {
-        const response = await api.post(`/imports/${encodeURIComponent(encryptedId)}/parse`);
-        return response.data;
-    },
-
-    process: async (encryptedId) => {
-        const response = await api.post(`/imports/${encodeURIComponent(encryptedId)}/process`);
-        return response.data;
-    },
-
     remove: async (encryptedId) => {
         const response = await api.delete(`/imports/${encodeURIComponent(encryptedId)}`);
         return response.data;
+    },
+
+    /**
+     * Download processed or failed rows as a dynamically generated .xlsx file.
+     * `type` is either "processed" or "failed".
+     */
+    downloadExport: async (encryptedId, type) => {
+        const response = await api.get(
+            `/imports/${encodeURIComponent(encryptedId)}/export/${encodeURIComponent(type)}`,
+            { responseType: 'blob' }
+        );
+        return response;
     },
 };
 

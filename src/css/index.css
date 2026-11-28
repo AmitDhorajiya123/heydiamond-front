@@ -29,3 +29,96 @@ body {
 #root {
   width: 100%;
 }
+
+/* Import table download buttons */
+.import-table .download-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f5efe9;
+  border: 1px solid #d9cbbd;
+  color: #5a4a3a;
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.import-table .download-button:hover:not(:disabled) {
+  background: #e9dfd1;
+  border-color: #c7b8a6;
+  color: #4a3a2e;
+}
+
+.import-table .download-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.import-table .download-button .spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.import-table .import-sr-number {
+  width: 64px;
+  text-align: center;
+  color: var(--color-text-light);
+  font-weight: 600;
+}
+
+.import-table .import-time-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-light);
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.import-table .import-time-cell svg {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.import-table .import-time-values {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.2;
+}
+
+.import-table .import-time-values span:first-child {
+  color: var(--color-text-dark);
+  font-weight: 500;
+}
+
+.import-table .import-time-values span:last-child {
+  color: var(--color-text-light);
+}
+
+.import-table .import-time-empty {
+  color: #aaa;
+}
+
+.import-table .import-error-reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 260px;
+  color: #b42318;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.import-table .import-error-reason svg {
+  flex-shrink: 0;
+}
+
+.import-table .import-empty-reason {
+  color: #aaa;
+}

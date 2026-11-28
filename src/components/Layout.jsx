@@ -15,7 +15,8 @@ import {
     Gem,
     RefreshCw,
     Globe,
-    Percent
+    Percent,
+    FileSpreadsheet
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -78,10 +79,15 @@ const Layout = ({ children }) => {
                             <span>Inventory</span>
                         </Link>
                     )}
-                    {isAdmin && (
+                    {isAdmin ? (
                         <Link to="/api-client" className={`nav-item ${isActive('/api-client') ? 'active' : ''}`} title="API / FTP Client">
                             <Globe size={20} />
                             <span>API / FTP Client</span>
+                        </Link>
+                    ) : (
+                        <Link to="/api-client?tab=import" className={`nav-item ${isActive('/api-client') ? 'active' : ''}`} title="CSV Import">
+                            <FileSpreadsheet size={20} />
+                            <span>CSV Import</span>
                         </Link>
                     )}
                     {isAdmin && (

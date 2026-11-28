@@ -44,9 +44,9 @@ function App() {
                 <ProtectedRoute adminOnly><DiamondDNA /></ProtectedRoute>
               } />
 
-              {/* API / FTP Client - custom API data listing */}
+              {/* API / FTP Client (admin) / CSV Import (client users) */}
               <Route path="/api-client" element={
-                <ProtectedRoute adminOnly><ApiClient /></ProtectedRoute>
+                <ProtectedRoute><ApiClient /></ProtectedRoute>
               } />
 
               {/* Customer Markup page - global markup ranges per customer */}

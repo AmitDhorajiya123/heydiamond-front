@@ -32,16 +32,17 @@ import { useToast } from '../context/ToastContext';
 
 // Media Preview Modal Component
 const MediaPreviewModal = ({ isOpen, onClose, media }) => {
-    if (!isOpen || !media) return null;
-
-    const { type, url, title } = media;
     const [useIframeFallback, setUseIframeFallback] = useState(false);
     const [mediaError, setMediaError] = useState(false);
 
     useEffect(() => {
         setUseIframeFallback(false);
         setMediaError(false);
-    }, [url]);
+    }, [media?.url]);
+
+    if (!isOpen || !media) return null;
+
+    const { type, url, title } = media;
 
     // Check if the URL is clearly a direct video file extension (.mp4, .webm, .mov, etc.)
     const cleanUrl = (url || '').split('?')[0].toLowerCase();

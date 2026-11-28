@@ -3,6 +3,7 @@ import { Plus, Trash2, Globe, Pencil, X, Loader2 } from 'lucide-react';
 import Layout from '../components/Layout';
 import diamondApi from '../apis/diamond';
 import { useToast } from '../context/ToastContext';
+import { getStoredUser, isAdmin } from '../utils/authStorage';
 import ImportPanel from './ImportPanel';
 
 const createEmptyForm = () => ({
@@ -12,10 +13,12 @@ const createEmptyForm = () => ({
 
 const ApiClientPage = () => {
     const { showToast } = useToast();
+    const isAdminUser = isAdmin(getStoredUser());
 
-    const [activeTab, setActiveTab] = useState(() =>
-        new URLSearchParams(window.location.search).get('tab') === 'import' ? 'import' : 'clients'
-    );
+    const [activeTab, setActiveTab] = useState(() => {
+        if (!isAdminUser) return 'import';
+        return new URLSearchParams(window.location.search).get('tab') === 'import' ? 'import' : 'clients';
+    });
 
     const selectTab = (tab) => {
         setActiveTab(tab);
@@ -63,7 +66,7 @@ const ApiClientPage = () => {
     };
 
     useEffect(() => {
-        loadApiClients();
+        if (isAdminUser) loadApiClients();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -155,13 +158,15 @@ const ApiClientPage = () => {
     return (
         <Layout>
             <div className="page-tabs">
-                <button
-                    type="button"
-                    className={`page-tab${activeTab === 'clients' ? ' active' : ''}`}
-                    onClick={() => selectTab('clients')}
-                >
-                    API / FTP Clients
-                </button>
+                {isAdminUser && (
+                    <button
+                        type="button"
+                        className={`page-tab${activeTab === 'clients' ? ' active' : ''}`}
+                        onClick={() => selectTab('clients')}
+                    >
+                        API / FTP Clients
+                    </button>
+                )}
                 <button
                     type="button"
                     className={`page-tab${activeTab === 'import' ? ' active' : ''}`}
