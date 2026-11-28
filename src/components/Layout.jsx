@@ -2,30 +2,24 @@ import React, { useState, useEffect } from 'react';
 import {
     LayoutDashboard,
     LogOut,
-    Bell,
-    Phone,
     Menu,
-    User,
-    Mail,
-    ShoppingCart,
     ChevronLeft,
     ChevronRight,
-    Package,
-    Search,
     Gem,
-    RefreshCw,
     Globe,
     Percent,
     FileSpreadsheet
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { getRolePermissions } from '../config/permissions';
 import '../css/Dashboard.css';
 
 const Layout = ({ children }) => {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, isAdmin, logout } = useAuth();
+    const permissions = getRolePermissions(isAdmin);
     const [isSidebarMinimized, setIsSidebarMinimized] = useState(() => {
         const saved = localStorage.getItem('sidebarMinimized');
         return saved === 'true';
@@ -44,7 +38,6 @@ const Layout = ({ children }) => {
     const isActive = (path) => location.pathname === path ? 'active' : '';
 
     const displayName = user?.name || 'User';
-    const displayEmail = user?.email || '';
     const initials = displayName
         .split(' ')
         .map((part) => part.charAt(0))
@@ -69,16 +62,16 @@ const Layout = ({ children }) => {
                     <img src="/logo.png" alt="Hey Diamond" className="sidebar-logo" />
                 </div>
                 <nav className="sidebar-nav">
-                    <Link to="/dashboard" className={`nav-item ${isActive('/dashboard')}`} title="Dashboard">
-                        <LayoutDashboard size={20} />
-                        <span>Dashboard</span>
-                    </Link>
-                    {isAdmin && (
-                        <Link to="/inventory/filter" className={`nav-item ${isActive('/inventory') || isActive('/inventory/filter') || location.pathname.startsWith('/inventory/dna') ? 'active' : ''}`} title="Inventory">
-                            <Gem size={20} />
-                            <span>Inventory</span>
+                    {permissions.dashboard && (
+                        <Link to="/dashboard" className={`nav-item ${isActive('/dashboard')}`} title="Dashboard">
+                            <LayoutDashboard size={20} />
+                            <span>Dashboard</span>
                         </Link>
                     )}
+                    <Link to="/inventory/filter" className={`nav-item ${isActive('/inventory') || isActive('/inventory/filter') || location.pathname.startsWith('/inventory/dna') ? 'active' : ''}`} title="Inventory">
+                        <Gem size={20} />
+                        <span>Inventory</span>
+                    </Link>
                     {isAdmin ? (
                         <Link to="/api-client" className={`nav-item ${isActive('/api-client') ? 'active' : ''}`} title="API / FTP Client">
                             <Globe size={20} />

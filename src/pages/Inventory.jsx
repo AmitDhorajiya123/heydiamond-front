@@ -29,6 +29,8 @@ import Pagination from '../components/Pagination';
 import diamondApi from '../apis/diamond';
 import CustomerSearchSelect from '../components/CustomerSearchSelect';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
+import { getRolePermissions } from '../config/permissions';
 
 // Media Preview Modal Component
 const MediaPreviewModal = ({ isOpen, onClose, media }) => {
@@ -455,6 +457,8 @@ const parseLegacyFilters = (searchParams) => {
 
 const Inventory = () => {
     const { showToast } = useToast();
+    const { isAdmin } = useAuth();
+    const permissions = getRolePermissions(isAdmin);
     const location = useLocation();
     const navigate = useNavigate();
 
@@ -906,9 +910,12 @@ const Inventory = () => {
                 : <span style={{ color: 'var(--color-text-light)' }}>-</span>;
         }
 
-        // Marked-up prices: base price + this API's markup percentage
-        if (column.key === 'pricePerCtMarkup' || column.key === 'totalPriceMarkup') {
-            const base = column.key === 'pricePerCtMarkup'
+        // Customers see only their marked-up price in the normal price columns.
+        // Admins retain separate base and markup columns.
+        const isMarkupColumn = column.key === 'pricePerCtMarkup' || column.key === 'totalPriceMarkup';
+        const isCustomerPriceColumn = !isAdmin && (column.key === 'pricePerCt' || column.key === 'totalPrice');
+        if (isMarkupColumn || isCustomerPriceColumn) {
+            const base = ['pricePerCtMarkup', 'pricePerCt'].includes(column.key)
                 ? diamond.pricePerCt
                 : diamond.totalPrice;
 
@@ -922,7 +929,7 @@ const Inventory = () => {
             return (
                 <span style={{ fontFamily: 'monospace', fontWeight: 500 }}>
                     {formatCurrency(markedUp)}
-                    {markup > 0 && (
+                    {permissions.inventoryMarkupBadge && markup > 0 && (
                         <span className="markup-plus-badge" title={`Markup +${markup.toFixed(2)}%`}>
                             {`+${markup.toFixed(2)}%`}
                         </span>
@@ -1067,9 +1074,17 @@ const Inventory = () => {
         }
     };
 
-    // Columns actually rendered (visible + required) plus the Actions column.
-    const renderedColumns = allColumns.filter(col => visibleColumns.includes(col.key) || col.required);
-    const renderedColumnCount = renderedColumns.length + 1;
+    const inventoryColumns = allColumns.filter((column) => {
+        if (!permissions.inventoryMarkupColumns && ['pricePerCtMarkup', 'totalPriceMarkup'].includes(column.key)) {
+            return false;
+        }
+
+        return true;
+    });
+
+    // Columns actually rendered for the current role.
+    const renderedColumns = inventoryColumns.filter(col => visibleColumns.includes(col.key) || col.required);
+    const renderedColumnCount = renderedColumns.length + (permissions.inventoryDelete ? 1 : 0);
 
     return (
         <Layout>
@@ -1086,14 +1101,16 @@ const Inventory = () => {
                         <Columns size={16} style={{ marginRight: '8px' }} />
                         Columns
                     </button> */}
-                    <button
-                        className="submit-button"
-                        onClick={handleSync}
-                        disabled={loading || syncing}
-                    >
-                        <RefreshCw size={16} style={{ marginRight: '8px' }} className={syncing ? 'spin' : ''} />
-                        {syncing ? 'Syncing...' : 'Sync Diamonds'}
-                    </button>
+                    {permissions.inventorySync && (
+                        <button
+                            className="submit-button"
+                            onClick={handleSync}
+                            disabled={loading || syncing}
+                        >
+                            <RefreshCw size={16} style={{ marginRight: '8px' }} className={syncing ? 'spin' : ''} />
+                            {syncing ? 'Syncing...' : 'Sync Diamonds'}
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -1159,19 +1176,21 @@ const Inventory = () => {
                         >
                             Done
                         </button>
-                        <div style={{ width: '220px' }} title="Preview markup for a customer">
-                            <CustomerSearchSelect
-                                selectedCustomer={selectedCustomer}
-                                onChange={(customer) => {
-                                    setSelectedCustomer(customer);
-                                    setCustomerFilterId(customer ? customer.encrypted_id : '');
-                                    setCurrentPage(1);
-                                }}
-                                placeholder="All Customers"
-                                allowClear
-                                disabled={loading}
-                            />
-                        </div>
+                        {permissions.inventoryCustomerSelector && (
+                            <div style={{ width: '220px' }} title="Preview markup for a customer">
+                                <CustomerSearchSelect
+                                    selectedCustomer={selectedCustomer}
+                                    onChange={(customer) => {
+                                        setSelectedCustomer(customer);
+                                        setCustomerFilterId(customer ? customer.encrypted_id : '');
+                                        setCurrentPage(1);
+                                    }}
+                                    placeholder="All Customers"
+                                    allowClear
+                                    disabled={loading}
+                                />
+                            </div>
+                        )}
                     </div>
 
                     <div className="inventory-per-page">
@@ -1222,7 +1241,7 @@ const Inventory = () => {
                     <table className="data-table">
                         <thead>
                             <tr>
-                                {allColumns
+                                {inventoryColumns
                                     .filter(col => visibleColumns.includes(col.key) || col.required)
                                     .map((column) => (
                                         <th
@@ -1239,7 +1258,7 @@ const Inventory = () => {
                                             </div>
                                         </th>
                                     ))}
-                                <th style={{ width: '100px' }}>Actions</th>
+                                {permissions.inventoryDelete && <th style={{ width: '100px' }}>Actions</th>}
                             </tr>
                         </thead>
                         <tbody>
@@ -1274,7 +1293,7 @@ const Inventory = () => {
                             ) : (
                                 diamonds.map((diamond, index) => (
                                     <tr key={diamond.encrypted_id}>
-                                        {allColumns
+                                        {inventoryColumns
                                             .filter(col => visibleColumns.includes(col.key) || col.required)
                                             .map((column) => (
                                                 <td key={column.key} style={{ 
@@ -1284,19 +1303,21 @@ const Inventory = () => {
                                                     {renderCell(diamond, column, (currentPage - 1) * perPage + index + 1)}
                                                 </td>
                                             ))}
-                                        <td>
-                                            <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-start' }}>
-                                                <button
-                                                    className="action-btn"
-                                                    onClick={() => handleOpenDeleteConfirm(diamond)}
-                                                    title="Delete"
-                                                    disabled={loading}
-                                                    style={{ color: '#d93025' }}
-                                                >
-                                                    <Trash2 size={14} />
-                                                </button>
-                                            </div>
-                                        </td>
+                                        {permissions.inventoryDelete && (
+                                            <td>
+                                                <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-start' }}>
+                                                    <button
+                                                        className="action-btn"
+                                                        onClick={() => handleOpenDeleteConfirm(diamond)}
+                                                        title="Delete"
+                                                        disabled={loading}
+                                                        style={{ color: '#d93025' }}
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        )}
                                     </tr>
                                 ))
                             )}
@@ -1335,7 +1356,7 @@ const Inventory = () => {
             <ColumnVisibilityModal
                 isOpen={showColumnModal}
                 onClose={() => setShowColumnModal(false)}
-                columns={allColumns}
+                columns={inventoryColumns}
                 visibleColumns={visibleColumns}
                 onToggleColumn={toggleColumn}
                 onSelectAll={() => setVisibleColumns(allColumns.map(c => c.key))}

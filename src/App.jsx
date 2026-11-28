@@ -26,22 +26,22 @@ function App() {
               <Route path="/forgot-password" element={<ForgotPassword />} />
 
               <Route path="/dashboard" element={
-                <ProtectedRoute><Dashboard /></ProtectedRoute>
+                <ProtectedRoute permission="dashboard"><Dashboard /></ProtectedRoute>
               } />
 
               {/* Inventory Filter Page - First page when clicking Inventory */}
               <Route path="/inventory/filter" element={
-                <ProtectedRoute adminOnly><InventoryFilter /></ProtectedRoute>
+                <ProtectedRoute><InventoryFilter /></ProtectedRoute>
               } />
 
               {/* Inventory - Diamond management with sync (results page) */}
               <Route path="/inventory" element={
-                <ProtectedRoute adminOnly><Inventory /></ProtectedRoute>
+                <ProtectedRoute><Inventory /></ProtectedRoute>
               } />
 
               {/* Our own Diamond DNA / stone details page */}
               <Route path="/inventory/dna/:token" element={
-                <ProtectedRoute adminOnly><DiamondDNA /></ProtectedRoute>
+                <ProtectedRoute><DiamondDNA /></ProtectedRoute>
               } />
 
               {/* API / FTP Client (admin) / CSV Import (client users) */}
@@ -51,7 +51,7 @@ function App() {
 
               {/* Customer Markup page - global markup ranges per customer */}
               <Route path="/markup" element={
-                <ProtectedRoute adminOnly><Markup /></ProtectedRoute>
+                <ProtectedRoute permission="markup"><Markup /></ProtectedRoute>
               } />
 
               <Route path="*" element={<Navigate to="/dashboard" replace />} />

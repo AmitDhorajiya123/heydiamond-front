@@ -1,6 +1,11 @@
 import api from "./axiosClient";
 
 export const authApi = {
+    register: async (data) => {
+        const response = await api.post('/register', data);
+        return response.data;
+    },
+
     // POST /login -> { success, message, data: { token_type, access_token, user } }
     login: async (credentials) => {
         const response = await api.post('/login', credentials);

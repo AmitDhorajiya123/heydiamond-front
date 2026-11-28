@@ -2,11 +2,12 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { hasRolePermission } from '../config/permissions';
 
 /**
- * Guards a route. `adminOnly` restricts master pages to admin users.
+ * Guards authenticated routes and optionally restricts a route to admins.
  */
-const ProtectedRoute = ({ children, adminOnly = false }) => {
+const ProtectedRoute = ({ children, adminOnly = false, permission = null }) => {
     const { isAuthenticated, isAdmin, booting } = useAuth();
     const location = useLocation();
 
@@ -32,8 +33,8 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
         return <Navigate to="/login" replace state={{ from: location.pathname }} />;
     }
 
-    if (adminOnly && !isAdmin) {
-        return <Navigate to="/dashboard" replace />;
+    if ((adminOnly || (permission && !hasRolePermission(isAdmin, permission))) && !isAdmin) {
+        return <Navigate to="/inventory/filter" replace />;
     }
 
     return children;

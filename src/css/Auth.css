@@ -244,3 +244,9 @@ a:focus {
         border-radius: 20px;
     }
 }
+
+.optional-label {
+    color: var(--color-text-light);
+    font-size: 11px;
+    font-weight: 400;
+}
