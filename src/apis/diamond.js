@@ -55,6 +55,15 @@ export const diamondApi = {
         return response.data;
     },
 
+    // The server owns duration, conflict detection, audit history, and expiry.
+    reserve: async (action, diamondIds) => {
+        const response = await api.post('/diamonds/reservations', {
+            action,
+            diamond_ids: diamondIds,
+        });
+        return response.data;
+    },
+
     // List all configured external API clients (DB driven source list)
     apiClients: async () => {
         const response = await api.get('/diamonds/api-clients');

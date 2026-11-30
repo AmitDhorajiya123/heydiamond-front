@@ -1,27 +1,19 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-    Plus,
-    Edit,
     Trash2,
     Search,
     X,
     Loader2,
     AlertCircle,
-    ChevronLeft,
-    ChevronRight,
-    ChevronUp,
-    ChevronDown,
     RefreshCw,
     Image as ImageIcon,
     Video,
     Play,
     Download,
-    Columns,
     ExternalLink,
     CheckSquare,
     Square,
-    Filter,
     ArrowLeft
 } from 'lucide-react';
 import Layout from '../components/Layout';
@@ -31,6 +23,8 @@ import CustomerSearchSelect from '../components/CustomerSearchSelect';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { getRolePermissions } from '../config/permissions';
+import { INVENTORY_FROZEN_COLUMN_COUNT, INVENTORY_SOURCE_LABEL } from '../config/inventory';
+import useStickyColumns from '../hooks/useStickyColumns';
 
 // Media Preview Modal Component
 const MediaPreviewModal = ({ isOpen, onClose, media }) => {
@@ -231,8 +225,9 @@ const ColumnVisibilityModal = ({ isOpen, onClose, columns, visibleColumns, onTog
 const allColumns = [
     // Core Identification (matching Laravel table order)
     { key: 'id', label: 'ID', width: '60px' },
-    { key: 'apiName', label: 'Against', width: '140px' },
+    { key: 'sourceName', label: INVENTORY_SOURCE_LABEL, width: '140px' },
     { key: 'stockNo', label: 'Stock No', width: '130px', required: true },
+    { key: 'reportNo', label: 'Report No', width: '120px' },
     { key: 'status', label: 'Status', width: '100px' },
     
     // Basic Diamond Info
@@ -258,7 +253,6 @@ const allColumns = [
     
     // Certification
     { key: 'lab', label: 'Lab', width: '80px' },
-    { key: 'reportNo', label: 'Report No', width: '120px' },
     { key: 'reportDate', label: 'Report Date', width: '120px' },
     { key: 'location', label: 'Location', width: '100px' },
     
@@ -461,6 +455,7 @@ const Inventory = () => {
     const permissions = getRolePermissions(isAdmin);
     const location = useLocation();
     const navigate = useNavigate();
+    const tableRef = useRef(null);
 
     // Table data and pagination state
     const [diamonds, setDiamonds] = useState([]);
@@ -501,9 +496,9 @@ const Inventory = () => {
         return parseLegacyFilters(new URLSearchParams(location.search || ''));
     });
 
-    // Sorting state
-    const [sortBy, setSortBy] = useState('id');
-    const [sortOrder, setSortOrder] = useState('desc');
+    // Sorting is fixed to newest-first; the listing is not sortable from the UI.
+    const sortBy = 'id';
+    const sortOrder = 'desc';
 
     // Column visibility - Show ALL columns by default (like Yajra DataTables)
     const [visibleColumns, setVisibleColumns] = useState(() => 
@@ -513,6 +508,8 @@ const Inventory = () => {
 
     // Media preview modal
     const [mediaPreview, setMediaPreview] = useState(null);
+    const [selectedDiamondIds, setSelectedDiamondIds] = useState([]);
+    const [reserving, setReserving] = useState(false);
 
     // Delete confirmation
     const [deleteConfirm, setDeleteConfirm] = useState({
@@ -750,6 +747,61 @@ const Inventory = () => {
         }
     };
 
+    const selectableDiamonds = diamonds.filter((diamond) => !diamond.lock_status);
+    const allVisibleSelected = selectableDiamonds.length > 0
+        && selectableDiamonds.every((diamond) => selectedDiamondIds.includes(diamond.encrypted_id));
+
+    const toggleDiamondSelection = (encryptedId) => {
+        setSelectedDiamondIds((previous) => (
+            previous.includes(encryptedId)
+                ? previous.filter((id) => id !== encryptedId)
+                : [...previous, encryptedId]
+        ));
+    };
+
+    const toggleAllVisibleDiamonds = () => {
+        const ids = selectableDiamonds.map((diamond) => diamond.encrypted_id);
+        setSelectedDiamondIds((previous) => (
+            allVisibleSelected
+                ? previous.filter((id) => !ids.includes(id))
+                : [...new Set([...previous, ...ids])]
+        ));
+    };
+
+    const handleOpenSelectedDiamond = () => {
+        if (selectedDiamondIds.length !== 1) {
+            showToast('Select exactly one diamond to open its Diamond DNA.', 'error');
+            return;
+        }
+
+        navigate(`/inventory/dna/${encodeURIComponent(selectedDiamondIds[0])}`);
+    };
+
+    const handleReservation = async (action) => {
+        if (selectedDiamondIds.length === 0) return;
+
+        setReserving(true);
+        try {
+            const response = await diamondApi.reserve(action, selectedDiamondIds);
+            showToast(response.message || `${action} applied successfully.`, 'success');
+            setSelectedDiamondIds([]);
+            await fetchDiamonds();
+        } catch (err) {
+            const conflicts = err.response?.data?.conflicts || [];
+            const stocks = conflicts.map((item) => item.stock_no).filter(Boolean);
+            const detail = stocks.length ? ` Already locked: ${stocks.join(', ')}.` : '';
+            showToast((err.response?.data?.message || `Unable to apply ${action}.`) + detail, 'error');
+            await fetchDiamonds();
+        } finally {
+            setReserving(false);
+        }
+    };
+
+    useEffect(() => {
+        const currentIds = new Set(diamonds.map((diamond) => diamond.encrypted_id));
+        setSelectedDiamondIds((previous) => previous.filter((id) => currentIds.has(id)));
+    }, [diamonds]);
+
     // Filter table data by selected API source when "Done" is clicked
     const handleApiDone = () => {
         setCurrentPage(1);
@@ -766,16 +818,6 @@ const Inventory = () => {
                 ...prev,
                 api_client_encrypted_id: apiFilterId
             }));
-        }
-    };
-
-    // Handle sort
-    const handleSort = (column) => {
-        if (sortBy === column) {
-            setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
-        } else {
-            setSortBy(column);
-            setSortOrder('asc');
         }
     };
 
@@ -903,7 +945,7 @@ const Inventory = () => {
         }
 
         // Owning source: API client or the user who imported the CSV.
-        if (column.key === 'apiName') {
+        if (column.key === 'sourceName') {
             const sourceName = diamond.source_name || diamond.api_client_name;
             return sourceName
                 ? <span>{sourceName}</span>
@@ -1025,8 +1067,9 @@ const Inventory = () => {
             case 'pavilionAngle':
                 return <span style={{ fontFamily: 'monospace', fontSize: '11px' }}>{String(value)}</span>;
             case 'status':
+                const normalizedStatus = value?.toLowerCase();
                 return (
-                    <span className={`status-badge ${value?.toLowerCase() === 'available' ? 'status-available' : value?.toLowerCase() === 'sold' ? 'status-sold' : value?.toLowerCase() === 'reserved' ? 'status-reserved' : 'status-default'}`}>
+                    <span className={`status-badge ${normalizedStatus === 'available' ? 'status-available' : normalizedStatus === 'sold' ? 'status-sold' : normalizedStatus === 'memo' ? 'status-memo' : normalizedStatus === 'hold' ? 'status-hold' : normalizedStatus === 'confirm' ? 'status-confirm' : normalizedStatus === 'reserved' ? 'status-reserved' : 'status-default'}`}>
                         {value}
                     </span>
                 );
@@ -1084,37 +1127,51 @@ const Inventory = () => {
 
     // Columns actually rendered for the current role.
     const renderedColumns = inventoryColumns.filter(col => visibleColumns.includes(col.key) || col.required);
-    const renderedColumnCount = renderedColumns.length + (permissions.inventoryDelete ? 1 : 0);
+    const renderedColumnCount = renderedColumns.length
+        + (permissions.inventoryDelete ? 1 : 0)
+        + (permissions.inventoryReserve ? 1 : 0);
+
+    // Freeze the leading columns while the rest of the table scrolls sideways.
+    const frozenColumnCount = Math.min(INVENTORY_FROZEN_COLUMN_COUNT, renderedColumns.length);
+    const stickyOffsets = useStickyColumns(
+        tableRef,
+        frozenColumnCount + (permissions.inventoryReserve ? 1 : 0),
+        renderedColumns.map((column) => column.key).join('|'),
+    );
+
+    const stickyClassName = (index) => {
+        const finalFrozenIndex = frozenColumnCount + (permissions.inventoryReserve ? 1 : 0) - 1;
+        if (index > finalFrozenIndex) return undefined;
+
+        return `sticky-column${index === finalFrozenIndex ? ' sticky-column-last' : ''}`;
+    };
+
+    const stickyStyle = (index) => {
+        const totalFrozenColumns = frozenColumnCount + (permissions.inventoryReserve ? 1 : 0);
+        if (index >= totalFrozenColumns || stickyOffsets[index] === undefined) return undefined;
+
+        return {
+            position: 'sticky',
+            left: `${stickyOffsets[index]}px`,
+        };
+    };
 
     return (
-        <Layout>
-            {/* Page Header */}
-            <div className="table-header">
-                <h1 className="table-title">Diamond Inventory</h1>
-                <div className="table-actions">
-                    {/* <button
-                        className="submit-button secondary"
-                        onClick={() => setShowColumnModal(true)}
-                        disabled={loading}
-                        title="Column Visibility"
-                    >
-                        <Columns size={16} style={{ marginRight: '8px' }} />
-                        Columns
-                    </button> */}
-                    {permissions.inventorySync && (
-                        <button
-                            className="submit-button"
-                            onClick={handleSync}
-                            disabled={loading || syncing}
-                        >
-                            <RefreshCw size={16} style={{ marginRight: '8px' }} className={syncing ? 'spin' : ''} />
-                            {syncing ? 'Syncing...' : 'Sync Diamonds'}
-                        </button>
-                    )}
-                </div>
-            </div>
-
-            {/* Search and Filters Bar */}
+        <Layout
+            headerAction={permissions.inventorySync ? (
+                <button
+                    type="button"
+                    className="header-sync-button"
+                    onClick={handleSync}
+                    disabled={loading || syncing}
+                >
+                    <RefreshCw size={16} className={syncing ? 'spin' : ''} />
+                    {syncing ? 'Syncing…' : 'Sync Diamonds'}
+                </button>
+            ) : null}
+        >
+            <div className="inventory-page">
+            {/* Compact search and filters — the table is the primary view. */}
             <div className="filters-bar inventory-toolbar">
                 <div className="inventory-toolbar-left">
                     <div className="search-wrapper inventory-search-wrapper">
@@ -1236,21 +1293,34 @@ const Inventory = () => {
             </div>
 
             {/* Data Table */}
-            <div className="table-container">
-                <div style={{ overflowX: 'auto' }}>
-                    <table className="data-table">
+            <div className="table-container inventory-table-container">
+                <div className="inventory-table-scroll">
+                    <table className="data-table inventory-table" ref={tableRef}>
                         <thead>
                             <tr>
+                                {permissions.inventoryReserve && (
+                                    <th className={stickyClassName(0)} style={{ width: '48px', ...stickyStyle(0) }}>
+                                        <input
+                                            type="checkbox"
+                                            checked={allVisibleSelected}
+                                            onChange={toggleAllVisibleDiamonds}
+                                            disabled={selectableDiamonds.length === 0 || reserving}
+                                            aria-label="Select all available diamonds on this page"
+                                        />
+                                    </th>
+                                )}
                                 {inventoryColumns
                                     .filter(col => visibleColumns.includes(col.key) || col.required)
-                                    .map((column) => (
+                                    .map((column, columnIndex) => (
                                         <th
                                             key={column.key}
+                                            className={stickyClassName(columnIndex + (permissions.inventoryReserve ? 1 : 0))}
                                             style={{ 
                                                 width: column.width,
                                                 cursor: 'default',
                                                 userSelect: 'none',
-                                                whiteSpace: 'nowrap'
+                                                whiteSpace: 'nowrap',
+                                                ...stickyStyle(columnIndex + (permissions.inventoryReserve ? 1 : 0)),
                                             }}
                                         >
                                             <div className="th-content">
@@ -1293,13 +1363,29 @@ const Inventory = () => {
                             ) : (
                                 diamonds.map((diamond, index) => (
                                     <tr key={diamond.encrypted_id}>
+                                        {permissions.inventoryReserve && (
+                                            <td className={stickyClassName(0)} style={stickyStyle(0)}>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selectedDiamondIds.includes(diamond.encrypted_id)}
+                                                    onChange={() => toggleDiamondSelection(diamond.encrypted_id)}
+                                                    disabled={Boolean(diamond.lock_status) || reserving}
+                                                    aria-label={`Select diamond ${diamond.stockNo || index + 1}`}
+                                                />
+                                            </td>
+                                        )}
                                         {inventoryColumns
                                             .filter(col => visibleColumns.includes(col.key) || col.required)
-                                            .map((column) => (
-                                                <td key={column.key} style={{ 
-                                                    fontSize: column.key === 'stockNo' ? '12px' : '11px',
-                                                    fontFamily: ['stockNo', 'weight', 'pricePerCt', 'totalPrice', 'pricePerCtMarkup', 'totalPriceMarkup'].includes(column.key) ? 'monospace' : 'inherit'
-                                                }}>
+                                            .map((column, columnIndex) => (
+                                                <td
+                                                    key={column.key}
+                                                    className={stickyClassName(columnIndex + (permissions.inventoryReserve ? 1 : 0))}
+                                                    style={{ 
+                                                        fontSize: column.key === 'stockNo' ? '12px' : '11px',
+                                                        fontFamily: ['stockNo', 'weight', 'pricePerCt', 'totalPrice', 'pricePerCtMarkup', 'totalPriceMarkup'].includes(column.key) ? 'monospace' : 'inherit',
+                                                        ...stickyStyle(columnIndex + (permissions.inventoryReserve ? 1 : 0)),
+                                                    }}
+                                                >
                                                     {renderCell(diamond, column, (currentPage - 1) * perPage + index + 1)}
                                                 </td>
                                             ))}
@@ -1341,6 +1427,27 @@ const Inventory = () => {
                     showInfo={true}
                     showQuickJump={true}
                 />
+
+                {permissions.inventoryReserve && (
+                    <div className="inventory-selection-bar" role="region" aria-label="Selected diamond actions">
+                        <span className="inventory-selection-count">{selectedDiamondIds.length} selected</span>
+                        <button type="button" className="action-btn-secondary" onClick={handleOpenSelectedDiamond} disabled={reserving || selectedDiamondIds.length !== 1}>
+                            Open
+                        </button>
+                        <button type="button" className="action-btn-secondary" onClick={() => handleReservation('memo')} disabled={reserving || selectedDiamondIds.length === 0}>
+                            Memo · 12h
+                        </button>
+                        <button type="button" className="action-btn-secondary" onClick={() => handleReservation('hold')} disabled={reserving || selectedDiamondIds.length === 0}>
+                            Hold · 6h
+                        </button>
+                        <button type="button" className="submit-button inventory-confirm-action" onClick={() => handleReservation('confirm')} disabled={reserving || selectedDiamondIds.length === 0}>
+                            {reserving ? 'Blocking…' : 'Confirm'}
+                        </button>
+                        <button type="button" className="filter-clear-btn inventory-clear-selection" onClick={() => setSelectedDiamondIds([])} disabled={reserving || selectedDiamondIds.length === 0}>
+                            <X size={14} /> Clear
+                        </button>
+                    </div>
+                )}
             </div>
 
             {/* Media Preview Modal */}
@@ -1416,6 +1523,7 @@ const Inventory = () => {
                     to { transform: rotate(360deg); }
                 }
             `}</style>
+            </div>
         </Layout>
     );
 };

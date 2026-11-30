@@ -15,7 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { getRolePermissions } from '../config/permissions';
 import '../css/Dashboard.css';
 
-const Layout = ({ children }) => {
+const Layout = ({ children, headerAction = null }) => {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, isAdmin, logout } = useAuth();
@@ -119,6 +119,7 @@ const Layout = ({ children }) => {
                     </div>
 
                     <div className="header-right">
+                        {headerAction && <div className="header-page-action">{headerAction}</div>}
                         {/* <div className="seller-detail">
                             <strong>Your Seller Detail:</strong>
                             <div className="seller-info">
@@ -155,7 +156,7 @@ const Layout = ({ children }) => {
                 </header>
 
                 {/* Page Content */}
-                <div className="page-content">
+                <div className={`page-content ${location.pathname === '/inventory' ? 'inventory-page-content' : ''}`}>
                     {children}
                 </div>
             </main>

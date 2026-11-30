@@ -126,6 +126,7 @@
 /* Main Content Styles */
 .main-content {
     flex: 1;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -176,6 +177,38 @@
     display: flex;
     align-items: center;
     gap: 24px;
+}
+
+.header-page-action {
+    display: flex;
+    align-items: center;
+}
+
+.header-sync-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 14px;
+    color: #ffffff;
+    background: var(--color-primary);
+    border: 1px solid var(--color-primary);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.header-sync-button:hover:not(:disabled) {
+    background: #7a5e43;
+    transform: translateY(-1px);
+}
+
+.header-sync-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
 }
 
 .seller-detail {
@@ -240,9 +273,12 @@
 
 /* Page Content Styles */
 .page-content {
+    --page-content-padding: 32px;
     flex: 1;
-    padding: 32px;
+    min-width: 0;
+    padding: var(--page-content-padding);
     overflow-y: auto;
+    overflow-x: hidden;
 }
 
 /* Data Table Styles */
@@ -378,6 +414,156 @@
     border-bottom: none;
 }
 
+/* The inventory page must not be the horizontal scrollport: otherwise a wide
+   table moves the title and filters underneath the sidebar. */
+.page-content.inventory-page-content {
+    overflow: hidden;
+    display: flex;
+    --page-content-padding: 16px;
+    padding: var(--page-content-padding);
+}
+
+.inventory-page {
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+/* The records own the available space between the compact toolbar and the
+   persistent action strip. */
+.inventory-table-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+/* The card fills the remaining page height and owns record scrolling. */
+.table-container.inventory-table-container {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    position: static;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Pagination remains visible below the record scroll area. */
+.inventory-table-container .datatable-pagination-wrapper {
+    flex: 0 0 auto;
+    --pagination-btn-height: 30px;
+    --pagination-btn-min-width: 30px;
+    padding: 5px 16px;
+    gap: 6px;
+}
+
+/* Frozen leading columns (Inventory). Offsets are measured at runtime so the
+   count can be changed from src/config/inventory.js.
+
+   The Inventory table uses the separate border model. With collapsed borders,
+   the shared border is painted by the table itself and leaves a 1px seam that
+   scrolling columns can show through. Separate borders belong to each cell, so
+   a frozen cell's background always covers its own border. */
+.data-table.inventory-table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.data-table.inventory-table th,
+.data-table.inventory-table td {
+    padding: 3px 10px;
+    line-height: 1.2;
+    border: 0;
+    border-right: 1px solid var(--color-input-border);
+    border-bottom: 1px solid var(--color-input-border);
+}
+
+.data-table.inventory-table th {
+    padding-top: 7px;
+    padding-bottom: 7px;
+    border-right-color: rgba(255, 255, 255, 0.22);
+    border-bottom-color: rgba(255, 255, 255, 0.22);
+}
+
+/* Pin the column labels to the top of the record scroll area. */
+.data-table.inventory-table thead th {
+    position: sticky;
+    top: 0;
+    background-color: var(--color-primary);
+}
+
+.data-table.inventory-table thead th:not(.sticky-column) {
+    z-index: 4;
+}
+
+/* The table can be wider than the page scrollport, so give every body cell an
+   opaque background. Without this, cells beyond the table card show the page
+   background through the grid while scrolling sideways. */
+.data-table.inventory-table tbody td {
+    background-color: #ffffff;
+    height: 38px;
+    white-space: nowrap;
+}
+
+.data-table.inventory-table .status-badge {
+    padding: 3px 8px;
+    font-size: 11px;
+}
+
+.data-table.inventory-table tbody tr:hover td {
+    background-color: #fcfbf9;
+}
+
+.data-table th.sticky-column {
+    position: sticky;
+    z-index: 6;
+    background-color: var(--color-primary);
+    /* Bleed 2px to the right so sub-pixel table rounding cannot leave a
+       hairline seam where scrolling columns pass underneath. A right-only
+       bleed keeps the divider on the left edge of each frozen column. */
+    box-shadow: 2px 0 0 0 var(--color-primary);
+}
+
+.data-table td.sticky-column {
+    position: sticky;
+    z-index: 3;
+    background-color: #ffffff;
+    box-shadow: 2px 0 0 0 #ffffff;
+}
+
+.data-table tbody tr:hover td.sticky-column {
+    background-color: #fcfbf9;
+    box-shadow: 2px 0 0 0 #fcfbf9;
+}
+
+/* Keep the separation shadow on the last frozen column without losing the
+   opaque bleed to the right. */
+.data-table th.sticky-column-last {
+    box-shadow:
+        2px 0 0 0 var(--color-primary),
+        6px 0 8px -6px rgba(0, 0, 0, 0.35);
+}
+
+.data-table td.sticky-column-last {
+    box-shadow:
+        2px 0 0 0 #ffffff,
+        6px 0 8px -6px rgba(0, 0, 0, 0.35);
+}
+
+.data-table tbody tr:hover td.sticky-column-last {
+    box-shadow:
+        2px 0 0 0 #fcfbf9,
+        6px 0 8px -6px rgba(0, 0, 0, 0.35);
+}
+
 /* Status Badge */
 .status-badge {
     padding: 6px 12px;
@@ -400,6 +586,55 @@
 .status-reserved {
     background-color: #fef7e0;
     color: #f29900;
+}
+
+.status-memo {
+    background-color: #fde9dc;
+    color: #b35b16;
+}
+
+.status-hold {
+    background-color: #e9e4ff;
+    color: #6542ae;
+}
+
+.status-confirm {
+    background-color: #fce8e6;
+    color: #b3261e;
+}
+
+.inventory-selection-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 4px 14px;
+    margin: 0;
+    background: #ffffff;
+    border-top: 1px solid var(--color-input-border);
+}
+
+.inventory-selection-count {
+    color: var(--color-primary);
+    font-size: 13px;
+    font-weight: 700;
+    margin-right: auto;
+    white-space: nowrap;
+}
+
+.inventory-selection-bar .action-btn-secondary,
+.inventory-selection-bar .submit-button,
+.inventory-selection-bar .filter-clear-btn {
+    min-height: 28px;
+    padding: 3px 10px;
+    font-size: 12px;
+}
+
+.inventory-clear-selection {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    width: auto;
 }
 
 /* Action Buttons */
@@ -503,7 +738,8 @@
     }
 
     .page-content {
-        padding: 16px;
+        --page-content-padding: 16px;
+        padding: var(--page-content-padding);
     }
 
     .dashboard-grid {
@@ -1265,23 +1501,27 @@ select.form-input {
 /* Inventory toolbar: compact search + entries-per-page selector */
 .filters-bar.inventory-toolbar {
     align-items: center;
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 8px 12px;
+    margin-bottom: 8px;
 }
 
 .inventory-toolbar-left {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 8px;
     flex: 1 1 auto;
     min-width: 0;
 }
 
 .inventory-toolbar-left .search-wrapper {
-    flex: 1 1 360px;
+    flex: 1 1 300px;
     min-width: 220px;
 }
 
 .inventory-toolbar .search-input {
-    height: 40px;
+    height: 34px;
     padding-top: 0;
     padding-bottom: 0;
 }
@@ -1297,8 +1537,8 @@ select.form-input {
 }
 
 .inventory-per-page-select {
-    height: 40px;
-    min-width: 76px;
+    height: 34px;
+    min-width: 68px;
     padding: 0 30px 0 12px;
     border: 1px solid var(--color-input-border);
     border-radius: 8px;
@@ -1334,8 +1574,8 @@ select.form-input {
 
 /* API source selector in the inventory data listing toolbar */
 .inventory-api-select {
-    height: 40px;
-    min-width: 160px;
+    height: 34px;
+    min-width: 140px;
     padding: 0 30px 0 12px;
     border: 1px solid var(--color-input-border);
     border-radius: 8px;
@@ -1624,6 +1864,20 @@ select.form-input {
     flex-wrap: wrap;
     gap: 12px;
     align-items: center;
+}
+
+.inventory-toolbar .filters-wrapper {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+
+.inventory-toolbar .filter-clear-btn,
+.inventory-toolbar .submit-button {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
 }
 
 .filter-select {

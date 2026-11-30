@@ -7,6 +7,7 @@ export const ROLE_PERMISSIONS = {
         inventoryCustomerSelector: true,
         inventorySync: true,
         inventoryDelete: true,
+        inventoryReserve: true,
     },
     customer: {
         dashboard: false,
@@ -16,6 +17,7 @@ export const ROLE_PERMISSIONS = {
         inventoryCustomerSelector: false,
         inventorySync: false,
         inventoryDelete: false,
+        inventoryReserve: true,
     },
 };
 
