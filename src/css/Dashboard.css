@@ -564,6 +564,19 @@
         6px 0 8px -6px rgba(0, 0, 0, 0.35);
 }
 
+/* Disable frozen/sticky columns on mobile so users can scroll horizontally */
+@media (max-width: 768px) {
+    .data-table th.sticky-column,
+    .data-table td.sticky-column,
+    .data-table th.sticky-column-last,
+    .data-table td.sticky-column-last {
+        position: static !important;
+        left: auto !important;
+        box-shadow: none !important;
+        z-index: auto !important;
+    }
+}
+
 /* Status Badge */
 .status-badge {
     padding: 6px 12px;
