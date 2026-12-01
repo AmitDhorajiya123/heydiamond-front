@@ -473,14 +473,17 @@
 .data-table.inventory-table {
     width: max-content;
     min-width: 100%;
+    table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0;
 }
 
 .data-table.inventory-table th,
 .data-table.inventory-table td {
-    padding: 3px 10px;
+    padding: 3px 7px;
     line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
     border: 0;
     border-right: 1px solid var(--color-input-border);
     border-bottom: 1px solid var(--color-input-border);
@@ -518,6 +521,35 @@
     font-size: 11px;
 }
 
+.inventory-date-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    line-height: 1.2;
+    white-space: nowrap;
+    font-size: 11px;
+}
+
+.inventory-date-time > svg {
+    flex: 0 0 auto;
+    color: var(--color-primary);
+}
+
+.inventory-date-time-values {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.inventory-date-time span:first-child {
+    color: var(--color-text-dark);
+    font-weight: 500;
+}
+
+.inventory-date-time span:last-child {
+    color: var(--color-text-light);
+}
+
 .data-table.inventory-table tbody tr:hover td {
     background-color: #fcfbf9;
 }
@@ -529,14 +561,14 @@
     /* Bleed 2px to the right so sub-pixel table rounding cannot leave a
        hairline seam where scrolling columns pass underneath. A right-only
        bleed keeps the divider on the left edge of each frozen column. */
-    box-shadow: 2px 0 0 0 var(--color-primary);
+    box-shadow: 1px 0 0 0 var(--color-primary);
 }
 
 .data-table td.sticky-column {
     position: sticky;
     z-index: 3;
     background-color: #ffffff;
-    box-shadow: 2px 0 0 0 #ffffff;
+    box-shadow: 1px 0 0 0 #ffffff;
 }
 
 .data-table tbody tr:hover td.sticky-column {
@@ -648,6 +680,104 @@
     align-items: center;
     gap: 4px;
     width: auto;
+}
+
+.transactions-page {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.transactions-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    color: var(--color-primary);
+    background: #ffffff;
+    border: 1px solid var(--color-input-border);
+    border-radius: 12px;
+}
+
+.transactions-heading p {
+    margin-top: 3px;
+    color: var(--color-text-light);
+    font-size: 12px;
+}
+
+.transactions-table-container {
+    min-height: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.transactions-table-scroll {
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+}
+
+.transactions-table {
+    width: max-content;
+    min-width: 920px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.transactions-table th,
+.transactions-table td {
+    padding: 8px 10px;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+
+.transactions-table td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 220px;
+}
+
+.transaction-date {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.15;
+    font-size: 11px;
+}
+
+.transaction-date span:last-child {
+    color: var(--color-text-light);
+}
+
+.transaction-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.transaction-memo { color: #a55411; background: #fde9dc; }
+.transaction-hold { color: #6542ae; background: #e9e4ff; }
+.transaction-confirm { color: #b3261e; background: #fce8e6; }
+.transaction-expired { color: #1e8e3e; background: #e6f4ea; }
+
+.transactions-loading {
+    padding: 42px 16px !important;
+    color: var(--color-text-light);
+    text-align: center;
+}
+
+.transactions-loading svg {
+    vertical-align: middle;
+    margin-right: 8px;
 }
 
 /* Action Buttons */

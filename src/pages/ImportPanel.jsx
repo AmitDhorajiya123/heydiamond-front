@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import importsApi from '../apis/imports';
 import { useToast } from '../context/ToastContext';
+import { getIndianDateTimeParts } from '../utils/dateTime';
 import { getStoredUser, isAdmin } from '../utils/authStorage';
 
 const ACTIVE_STATUSES = ['uploaded', 'parsing', 'processing'];
@@ -110,10 +111,9 @@ const DateTimeCell = ({ value, icon: Icon }) => {
         );
     }
 
-    const date = new Date(value);
-    const pad = (part) => String(part).padStart(2, '0');
-    const dateText = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
-    const timeText = `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+    const parts = getIndianDateTimeParts(value, { seconds: true });
+    if (!parts || typeof parts === 'string') return <span>-</span>;
+    const { date: dateText, time: timeText } = parts;
 
     return (
         <span className="import-time-cell">

@@ -12,6 +12,7 @@ import InventoryFilter from './pages/InventoryFilter';
 import DiamondDNA from './pages/DiamondDNA';
 import ApiClient from './pages/ApiClient';
 import Markup from './pages/Markup';
+import Transactions from './pages/Transactions';
 
 function App() {
   return (
@@ -37,6 +38,10 @@ function App() {
               {/* Inventory - Diamond management with sync (results page) */}
               <Route path="/inventory" element={
                 <ProtectedRoute><Inventory /></ProtectedRoute>
+              } />
+
+              <Route path="/transactions" element={
+                <ProtectedRoute><Transactions /></ProtectedRoute>
               } />
 
               {/* Our own Diamond DNA / stone details page */}

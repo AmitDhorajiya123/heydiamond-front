@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { formatIndianDateTime } from '../utils/dateTime';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
     ArrowLeft,
@@ -49,7 +50,7 @@ const formatDate = (value) => {
         ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
         : new Date(text);
     if (Number.isNaN(date.getTime())) return text;
-    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    return formatIndianDateTime(date);
 };
 
 const formatComment = (value) => {

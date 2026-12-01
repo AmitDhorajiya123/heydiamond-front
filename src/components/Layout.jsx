@@ -9,6 +9,7 @@ import {
     Globe,
     Percent,
     FileSpreadsheet
+    ,History
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -71,6 +72,10 @@ const Layout = ({ children, headerAction = null }) => {
                     <Link to="/inventory/filter" className={`nav-item ${isActive('/inventory') || isActive('/inventory/filter') || location.pathname.startsWith('/inventory/dna') ? 'active' : ''}`} title="Inventory">
                         <Gem size={20} />
                         <span>Inventory</span>
+                    </Link>
+                    <Link to="/transactions" className={`nav-item ${isActive('/transactions')}`} title="Transactions">
+                        <History size={20} />
+                        <span>Transactions</span>
                     </Link>
                     {isAdmin ? (
                         <Link to="/api-client" className={`nav-item ${isActive('/api-client') ? 'active' : ''}`} title="API / FTP Client">

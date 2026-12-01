@@ -14,7 +14,9 @@ import {
     ExternalLink,
     CheckSquare,
     Square,
-    ArrowLeft
+    ArrowLeft,
+    CalendarClock,
+    CheckCircle2
 } from 'lucide-react';
 import Layout from '../components/Layout';
 import Pagination from '../components/Pagination';
@@ -25,6 +27,7 @@ import { useAuth } from '../context/AuthContext';
 import { getRolePermissions } from '../config/permissions';
 import { INVENTORY_FROZEN_COLUMN_COUNT, INVENTORY_SOURCE_LABEL } from '../config/inventory';
 import useStickyColumns from '../hooks/useStickyColumns';
+import { getIndianDateTimeParts } from '../utils/dateTime';
 
 // Media Preview Modal Component
 const MediaPreviewModal = ({ isOpen, onClose, media }) => {
@@ -222,13 +225,12 @@ const ColumnVisibilityModal = ({ isOpen, onClose, columns, visibleColumns, onTog
 
 // Define all available columns - EXACT match to Laravel blade template column order
 // Defined outside component so it's available for useState initializer
-const allColumns = [
+export const allColumns = [
     // Core Identification (matching Laravel table order)
-    { key: 'id', label: 'ID', width: '60px' },
-    { key: 'sourceName', label: INVENTORY_SOURCE_LABEL, width: '140px' },
-    { key: 'stockNo', label: 'Stock No', width: '130px', required: true },
-    { key: 'reportNo', label: 'Report No', width: '120px' },
-    { key: 'status', label: 'Status', width: '100px' },
+    { key: 'sourceName', label: INVENTORY_SOURCE_LABEL, width: '105px' },
+    { key: 'stockNo', label: 'Stock No', width: '100px', required: true },
+    { key: 'reportNo', label: 'Report No', width: '105px' },
+    { key: 'status', label: 'Status', width: '84px' },
     
     // Basic Diamond Info
     { key: 'shape', label: 'Shape', width: '100px' },
@@ -355,6 +357,38 @@ const allColumns = [
 
 const APPLIED_FILTERS_KEY = 'hd_inventory_applied_filters';
 const FILTER_FORM_KEY = 'hd_inventory_filters';
+
+// Keep all columns readable while making the wide inventory grid substantially
+// narrower. The full value remains available through the cell hover title.
+const compactColumnWidth = (width) => {
+    const pixels = Number.parseInt(width, 10);
+    if (!Number.isFinite(pixels)) return width;
+    return `${Math.max(42, Math.round(pixels * 0.72))}px`;
+};
+
+const tooltipExcludedColumns = new Set([
+    'status', 'weight', 'depth', 'table', 'ratio', 'length', 'width', 'height',
+    'crownHeight', 'crownAngle', 'pavilionDepth', 'pavilionAngle', 'starLength',
+    'girdleThin', 'girdleThick', 'gridlePer', 'pricePerCt', 'totalPrice',
+    'pricePerCtMarkup', 'totalPriceMarkup', 'rapPricePerCt', 'discount',
+    'created_at', 'updated_at', 'reportDate', 'exclusive', 'isPair', 'milky',
+    'eyeClean', 'BGM', 'certiFile', 'videoLink', 'vdbVideo', 'imageLink',
+    'heartImage', 'arrowImage', 'assetImage', 'heartAndArrow', 'handyVideo',
+    'tweezerVideo', 'DNA',
+]);
+
+const getCellTooltip = (diamond, column) => {
+    if (tooltipExcludedColumns.has(column.key) || column.media) return undefined;
+
+    const value = diamond[column.key];
+    if (typeof value !== 'string' || value.trim() === '') return undefined;
+
+    // Only offer a tooltip when the compact column is likely to truncate the
+    // text. Short values remain clean and do not show redundant browser hints.
+    const width = Number.parseInt(column.width, 10) || 80;
+    const visibleCharacters = Math.max(8, Math.floor(width * 0.72 / 7));
+    return value.length > visibleCharacters ? value : undefined;
+};
 
 const loadAppliedFilters = () => {
     try {
@@ -901,16 +935,19 @@ const Inventory = () => {
     };
 
     // Format date
-    const formatDate = (dateString) => {
-        if (!dateString) return '-';
-        const date = new Date(dateString);
-        return date.toLocaleDateString('en-GB', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        });
+    const formatDate = (dateString, field) => {
+        const parts = getIndianDateTimeParts(dateString, { seconds: false });
+        if (!parts || typeof parts === 'string') return '-';
+        const Icon = field === 'updated_at' ? CheckCircle2 : CalendarClock;
+        return (
+            <span className="inventory-date-time">
+                <Icon size={14} aria-hidden="true" />
+                <span className="inventory-date-time-values">
+                    <span>{parts.date}</span>
+                    <span>{parts.time}</span>
+                </span>
+            </span>
+        );
     };
 
     // Format currency
@@ -1046,7 +1083,7 @@ const Inventory = () => {
             case 'created_at':
             case 'updated_at':
             case 'reportDate':
-                return <span style={{ fontSize: '11px' }}>{formatDate(value)}</span>;
+                return <span style={{ fontSize: '11px' }}>{formatDate(value, column.key)}</span>;
             case 'depth':
             case 'table':
             case 'gridlePer':
@@ -1316,7 +1353,7 @@ const Inventory = () => {
                                             key={column.key}
                                             className={stickyClassName(columnIndex + (permissions.inventoryReserve ? 1 : 0))}
                                             style={{ 
-                                                width: column.width,
+                                                width: compactColumnWidth(column.width),
                                                 cursor: 'default',
                                                 userSelect: 'none',
                                                 whiteSpace: 'nowrap',
@@ -1380,6 +1417,7 @@ const Inventory = () => {
                                                 <td
                                                     key={column.key}
                                                     className={stickyClassName(columnIndex + (permissions.inventoryReserve ? 1 : 0))}
+                                                    title={getCellTooltip(diamond, column)}
                                                     style={{ 
                                                         fontSize: column.key === 'stockNo' ? '12px' : '11px',
                                                         fontFamily: ['stockNo', 'weight', 'pricePerCt', 'totalPrice', 'pricePerCtMarkup', 'totalPriceMarkup'].includes(column.key) ? 'monospace' : 'inherit',

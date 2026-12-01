@@ -12,6 +12,7 @@ import Layout from './Layout';
 import Pagination from './Pagination';
 import ToastContainer from './Toast';
 import ConfirmModal from './ConfirmModal';
+import { formatIndianDateTime } from '../utils/dateTime';
 import ToggleSwitch from './ToggleSwitch';
 
 /**
@@ -413,15 +414,7 @@ const MasterPage = ({ config }) => {
 
     // Format date
     const formatDate = (dateString) => {
-        if (!dateString) return '-';
-        const date = new Date(dateString);
-        return date.toLocaleDateString('en-GB', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        });
+        return formatIndianDateTime(dateString);
     };
 
     // Calculate row number based on pagination

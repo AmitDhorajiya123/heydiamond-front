@@ -64,6 +64,11 @@ export const diamondApi = {
         return response.data;
     },
 
+    transactions: async (params = {}) => {
+        const response = await api.get('/diamonds/transactions', { params });
+        return response.data;
+    },
+
     // List all configured external API clients (DB driven source list)
     apiClients: async () => {
         const response = await api.get('/diamonds/api-clients');
