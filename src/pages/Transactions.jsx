@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { History, Loader2 } from 'lucide-react';
+import { Download, ExternalLink, History, ImageIcon, Loader2, Play, Video } from 'lucide-react';
 import Layout from '../components/Layout';
 import Pagination from '../components/Pagination';
 import diamondApi from '../apis/diamond';
-import { allColumns } from './Inventory';
+import { allColumns, MediaPreviewModal } from './Inventory';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getIndianDateTimeParts } from '../utils/dateTime';
 
@@ -14,6 +15,15 @@ const formatParts = (value) => {
 };
 
 const actionLabel = (action) => ({ memo: 'Memo', hold: 'Hold', confirm: 'Confirm', expired: 'Automatic Available' }[action] || action || '-');
+const formatWeight = (value) => {
+    if (value === null || value === undefined || value === '') return '-';
+    const number = Number(value);
+    return Number.isFinite(number) ? `${number.toFixed(2)} ct` : String(value);
+};
+const formatCurrency = (value) => {
+    const number = Number(value);
+    return Number.isFinite(number) ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(number) : String(value);
+};
 
 const transactionColumns = [
     { key: 'transaction_action', label: 'Transaction', width: '130px' },
@@ -22,16 +32,20 @@ const transactionColumns = [
     { key: 'locked_at', label: 'Locked At', width: '130px' },
     { key: 'expires_at', label: 'Expires At', width: '130px' },
     { key: 'unlocked_at', label: 'Unlocked At', width: '130px' },
+    { key: 'transaction_created_at', label: 'Action Time', width: '130px' },
+    { key: 'unlock_reason', label: 'Unlock Reason', width: '140px' },
     // Database identifiers stay internal and are never shown in listings.
     ...allColumns.filter((column) => !['id', 'created_at', 'updated_at'].includes(column.key)),
 ];
 
 const Transactions = () => {
     const { showToast } = useToast();
+    const { isAdmin } = useAuth();
     const [logs, setLogs] = useState([]);
     const [page, setPage] = useState(1);
     const [meta, setMeta] = useState({ current_page: 1, last_page: 1, total: 0 });
     const [loading, setLoading] = useState(false);
+    const [mediaPreview, setMediaPreview] = useState({ isOpen: false, type: 'image', url: '', title: '' });
     const perPage = 25;
 
     const loadTransactions = useCallback(async () => {
@@ -59,15 +73,40 @@ const Transactions = () => {
 
     const renderValue = (row, column) => {
         if (column.key === 'transaction_action') return <span className={`transaction-pill transaction-${row.action}`}>{actionLabel(row.action)}</span>;
-        if (column.key === 'transaction_status') return row.status || '-';
+        if (column.key === 'transaction_status') return <span className={`status-badge status-${String(row.status || '').toLowerCase()}`}>{row.status || '-'}</span>;
         if (column.key === 'locked_at' || column.key === 'expires_at' || column.key === 'unlocked_at') return formatParts(row[column.key]);
+        if (column.key === 'transaction_created_at') return formatParts(row.created_at);
         if (column.key === 'transaction_user') return row.transaction_user;
         if (column.key === 'created_at' || column.key === 'updated_at' || column.key === 'reportDate') return formatParts(row[column.key]);
+        if (column.key === 'sourceName') return row.source_name || row.api_client_name || '-';
+        if (column.key === 'weight') return <span className="numeric-cell">{formatWeight(row[column.key])}</span>;
+        if (['pricePerCt', 'totalPrice', 'rapPricePerCt'].includes(column.key)) {
+            const base = row[column.key];
+            if (base === null || base === undefined || base === '') return '-';
+            const marked = !isAdmin && ['pricePerCt', 'totalPrice'].includes(column.key)
+                ? Number(base) * (1 + Number(row.markup_percent || 0) / 100) : base;
+            return <span className="numeric-cell">{formatCurrency(marked)}</span>;
+        }
+        if (['pricePerCtMarkup', 'totalPriceMarkup'].includes(column.key)) {
+            const baseKey = column.key === 'pricePerCtMarkup' ? 'pricePerCt' : 'totalPrice';
+            const base = row[baseKey];
+            if (base === null || base === undefined || base === '') return '-';
+            return <span className="numeric-cell">{formatCurrency(Number(base) * (1 + Number(row.markup_percent || 0) / 100))}</span>;
+        }
+        if (column.media && row[column.key]) {
+            const type = column.media === 'file' ? 'file' : column.media;
+            if (type === 'file') return <a href={row[column.key]} target="_blank" rel="noopener noreferrer" className="media-preview-btn" title="View certificate"><Download size={16} /></a>;
+            return <button className="media-preview-btn" onClick={() => setMediaPreview({ isOpen: true, type, url: row[column.key], title: `${row.stockNo || 'Diamond'} - ${column.label}` })} title={`View ${column.label}`}>
+                {type === 'image' ? <ImageIcon size={16} /> : type === 'video' ? <Video size={16} /> : <Play size={16} />}
+            </button>;
+        }
+        if (column.key === 'DNA') {
+            return row.encrypted_id ? <a href={`/inventory/dna/${encodeURIComponent(row.encrypted_id)}`} target="_blank" rel="noopener noreferrer" className="dna-view-link" title="View Full DNA"><ExternalLink size={12} /><span>View DNA</span></a> : '-';
+        }
         if (column.key === 'status') {
             const status = String(row[column.key] || '-');
             return <span className={`status-badge status-${status.toLowerCase()}`}>{status}</span>;
         }
-        if (column.media && row[column.key]) return <span>Available</span>;
         const value = row[column.key];
         return value === null || value === undefined || value === '' ? '-' : String(value);
     };
@@ -93,6 +132,7 @@ const Transactions = () => {
                             </tbody>
                         </table>
                     </div>
+                    <MediaPreviewModal isOpen={mediaPreview.isOpen} onClose={() => setMediaPreview((current) => ({ ...current, isOpen: false }))} media={mediaPreview} />
                     <Pagination currentPage={meta.current_page || page} totalPages={meta.last_page || 1} totalItems={meta.total || 0} perPage={perPage} onPageChange={setPage} onPerPageChange={() => {}} loading={loading} showPerPage={false} showInfo showQuickJump />
                 </div>
             </div>

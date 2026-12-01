@@ -30,7 +30,7 @@ import useStickyColumns from '../hooks/useStickyColumns';
 import { getIndianDateTimeParts } from '../utils/dateTime';
 
 // Media Preview Modal Component
-const MediaPreviewModal = ({ isOpen, onClose, media }) => {
+export const MediaPreviewModal = ({ isOpen, onClose, media }) => {
     const [useIframeFallback, setUseIframeFallback] = useState(false);
     const [mediaError, setMediaError] = useState(false);
 
