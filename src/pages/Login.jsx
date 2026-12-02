@@ -3,6 +3,7 @@ import { Mail, Lock, EyeOff, Eye, AlertCircle, Loader2 } from 'lucide-react';
 import { Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { getFirstPermittedPath } from '../config/permissions';
 import '../css/Auth.css';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -10,7 +11,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const Login = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const { login, isAuthenticated, booting } = useAuth();
+    const { login, isAuthenticated, booting, user } = useAuth();
     const { showToast } = useToast();
 
     const [showPassword, setShowPassword] = useState(false);
@@ -20,9 +21,9 @@ const Login = () => {
     const [generalError, setGeneralError] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
-    // Already logged in -> go to app (respect the page that bounced us here).
+    // Already logged in -> go to the first tab this account may view.
     if (!booting && isAuthenticated) {
-        return <Navigate to={location.state?.from || '/dashboard'} replace />;
+        return <Navigate to={location.state?.from || getFirstPermittedPath(false, user)} replace />;
     }
 
     const handleSubmit = async (e) => {
@@ -49,7 +50,7 @@ const Login = () => {
             const res = await login(email.trim(), password);
             if (res?.success) {
                 showToast(res?.message || 'Login successful! Welcome back.', 'success');
-                navigate(location.state?.from || '/dashboard', { replace: true });
+                navigate(location.state?.from || getFirstPermittedPath(false, res?.data?.user), { replace: true });
             } else {
                 setGeneralError(res?.message || 'Login failed. Please try again.');
             }

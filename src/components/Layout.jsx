@@ -9,7 +9,7 @@ import {
     Globe,
     Percent,
     FileSpreadsheet
-    ,History
+    ,History, ShieldCheck
 } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -20,7 +20,8 @@ const Layout = ({ children, headerAction = null }) => {
     const location = useLocation();
     const navigate = useNavigate();
     const { user, isAdmin, logout } = useAuth();
-    const permissions = getRolePermissions(isAdmin);
+    const permissions = getRolePermissions(isAdmin, user);
+    const isSuperAdmin = String(user?.role || '').toLowerCase() === 'super_admin';
     const [isSidebarMinimized, setIsSidebarMinimized] = useState(() => {
         const saved = localStorage.getItem('sidebarMinimized');
         return saved === 'true';
@@ -69,31 +70,36 @@ const Layout = ({ children, headerAction = null }) => {
                             <span>Dashboard</span>
                         </Link>
                     )}
-                    <Link to="/inventory/filter" className={`nav-item ${isActive('/inventory') || isActive('/inventory/filter') || location.pathname.startsWith('/inventory/dna') ? 'active' : ''}`} title="Inventory">
+                    {permissions.inventory && <Link to="/inventory/filter" className={`nav-item ${isActive('/inventory') || isActive('/inventory/filter') || location.pathname.startsWith('/inventory/dna') ? 'active' : ''}`} title="Inventory">
                         <Gem size={20} />
                         <span>Inventory</span>
-                    </Link>
-                    <Link to="/transactions" className={`nav-item ${isActive('/transactions')}`} title="Transactions">
+                    </Link>}
+                    {permissions.transactions && <Link to="/transactions" className={`nav-item ${isActive('/transactions')}`} title="Transactions">
                         <History size={20} />
                         <span>Transactions</span>
-                    </Link>
-                    {isAdmin ? (
-                        <Link to="/api-client" className={`nav-item ${isActive('/api-client') ? 'active' : ''}`} title="API / FTP Client">
+                    </Link>}
+                    {permissions.api_client && (
+                        <Link to="/api-client" className={`nav-item ${isActive('/api-client') && !location.search.includes('tab=import') ? 'active' : ''}`} title="API / FTP Client">
                             <Globe size={20} />
                             <span>API / FTP Client</span>
                         </Link>
-                    ) : (
-                        <Link to="/api-client?tab=import" className={`nav-item ${isActive('/api-client') ? 'active' : ''}`} title="CSV Import">
+                    )}
+                    {permissions.imports && (
+                        <Link to="/api-client?tab=import" className={`nav-item ${isActive('/api-client') && location.search.includes('tab=import') ? 'active' : ''}`} title="CSV Import">
                             <FileSpreadsheet size={20} />
                             <span>CSV Import</span>
                         </Link>
                     )}
-                    {isAdmin && (
+                    {permissions.markup && (
                         <Link to="/markup" className={`nav-item ${isActive('/markup') ? 'active' : ''}`} title="Customer Markup">
                             <Percent size={20} />
                             <span>Markup</span>
                         </Link>
                     )}
+                    {isSuperAdmin && permissions.users && <Link to="/super-admin" className={`nav-item ${isActive('/super-admin') ? 'active' : ''}`} title="Super Admin Panel">
+                        <ShieldCheck size={20} />
+                        <span>Super Admin</span>
+                    </Link>}
                 </nav>
                 <div className="sidebar-nav" style={{ flex: 'none', borderTop: '1px solid var(--color-input-border)' }}>
                     <button onClick={handleLogout} className="nav-item" style={{ background: 'none', border: 'none', width: '100%', cursor: 'pointer' }} title="Log Out">

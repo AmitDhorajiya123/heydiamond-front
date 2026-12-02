@@ -3,7 +3,8 @@ import { Plus, Trash2, Globe, Pencil, X, Loader2 } from 'lucide-react';
 import Layout from '../components/Layout';
 import diamondApi from '../apis/diamond';
 import { useToast } from '../context/ToastContext';
-import { getStoredUser, isAdmin } from '../utils/authStorage';
+import { useAuth } from '../context/AuthContext';
+import { getRolePermissions } from '../config/permissions';
 import ImportPanel from './ImportPanel';
 
 const createEmptyForm = () => ({
@@ -13,11 +14,16 @@ const createEmptyForm = () => ({
 
 const ApiClientPage = () => {
     const { showToast } = useToast();
-    const isAdminUser = isAdmin(getStoredUser());
+    const { user, isAdmin } = useAuth();
+    const permissions = getRolePermissions(isAdmin, user);
+    const canViewClients = permissions.api_client;
+    const canViewImports = permissions.imports;
 
     const [activeTab, setActiveTab] = useState(() => {
-        if (!isAdminUser) return 'import';
-        return new URLSearchParams(window.location.search).get('tab') === 'import' ? 'import' : 'clients';
+        const requestedTab = new URLSearchParams(window.location.search).get('tab');
+        if (requestedTab === 'import' && canViewImports) return 'import';
+        if (canViewClients) return 'clients';
+        return 'import';
     });
 
     const selectTab = (tab) => {
@@ -66,7 +72,7 @@ const ApiClientPage = () => {
     };
 
     useEffect(() => {
-        if (isAdminUser) loadApiClients();
+        if (canViewClients) loadApiClients();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
@@ -158,7 +164,7 @@ const ApiClientPage = () => {
     return (
         <Layout>
             <div className="page-tabs">
-                {isAdminUser && (
+        {canViewClients && (
                     <button
                         type="button"
                         className={`page-tab${activeTab === 'clients' ? ' active' : ''}`}
@@ -167,13 +173,13 @@ const ApiClientPage = () => {
                         API / FTP Clients
                     </button>
                 )}
-                <button
+                {canViewImports && <button
                     type="button"
                     className={`page-tab${activeTab === 'import' ? ' active' : ''}`}
                     onClick={() => selectTab('import')}
                 >
                     Import
-                </button>
+                </button>}
             </div>
 
             {activeTab === 'clients' ? (
@@ -181,10 +187,10 @@ const ApiClientPage = () => {
             <div className="table-header">
                 <h1 className="table-title">API / FTP Client</h1>
                 <div className="table-actions">
-                    <button className="submit-button secondary" onClick={openCreate}>
+                {isAdmin && <button className="submit-button secondary" onClick={openCreate}>
                         <Plus size={16} style={{ marginRight: '8px' }} />
                         Add API
-                    </button>
+                </button>}
                 </div>
             </div>
 
@@ -195,7 +201,7 @@ const ApiClientPage = () => {
                             <tr>
                                 <th style={{ width: '180px' }}>API Name</th>
                                 <th style={{ width: '360px' }}>API URL</th>
-                                <th style={{ width: '160px' }}>Actions</th>
+                                {isAdmin && <th style={{ width: '160px' }}>Actions</th>}
                             </tr>
                         </thead>
                         <tbody>
@@ -208,7 +214,7 @@ const ApiClientPage = () => {
                                         </div>
                                     </td>
                                     <td style={{ fontSize: '11px', fontFamily: 'monospace' }}>{client.url}</td>
-                                    <td>
+                                    {isAdmin && <td>
                                         <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-start' }}>
                                             <button
                                                 className="action-btn"
@@ -228,19 +234,19 @@ const ApiClientPage = () => {
                                                 Delete
                                             </button>
                                         </div>
-                                    </td>
+                                    </td>}
                                 </tr>
                             ))}
                             {!loading && apiClients.length === 0 && (
                                 <tr>
-                                    <td colSpan="3" style={{ textAlign: 'center', padding: '20px' }}>
+                                    <td colSpan={isAdmin ? 3 : 2} style={{ textAlign: 'center', padding: '20px' }}>
                                         No API clients configured.
                                     </td>
                                 </tr>
                             )}
                             {loading && apiClients.length === 0 && (
                                 <tr>
-                                    <td colSpan="3" style={{ textAlign: 'center', padding: '20px' }}>
+                                    <td colSpan={isAdmin ? 3 : 2} style={{ textAlign: 'center', padding: '20px' }}>
                                         Loading...
                                     </td>
                                 </tr>
@@ -372,9 +378,9 @@ const ApiClientPage = () => {
                 }
             `}</style>
                 </>
-            ) : (
+            ) : canViewImports ? (
                 <ImportPanel />
-            )}
+            ) : null}
         </Layout>
     );
 };

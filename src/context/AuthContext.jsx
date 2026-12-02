@@ -72,6 +72,7 @@ export const AuthProvider = ({ children }) => {
         booting,
         isAuthenticated: !!token && !!user,
         isAdmin: checkIsAdmin(user),
+        permissions: user?.permissions || [],
         login,
         logout,
     };

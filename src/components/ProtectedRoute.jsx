@@ -2,14 +2,15 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { hasRolePermission } from '../config/permissions';
+import { getFirstPermittedPath, hasRolePermission } from '../config/permissions';
 
 /**
  * Guards authenticated routes and optionally restricts a route to admins.
  */
-const ProtectedRoute = ({ children, adminOnly = false, permission = null }) => {
-    const { isAuthenticated, isAdmin, booting } = useAuth();
+const ProtectedRoute = ({ children, adminOnly = false, superAdminOnly = false, permission = null, anyPermission = [] }) => {
+    const { isAuthenticated, isAdmin, user, booting } = useAuth();
     const location = useLocation();
+    const isSuperAdmin = String(user?.role || '').toLowerCase() === 'super_admin';
 
     if (booting) {
         return (
@@ -33,8 +34,11 @@ const ProtectedRoute = ({ children, adminOnly = false, permission = null }) => {
         return <Navigate to="/login" replace state={{ from: location.pathname }} />;
     }
 
-    if ((adminOnly || (permission && !hasRolePermission(isAdmin, permission))) && !isAdmin) {
-        return <Navigate to="/inventory/filter" replace />;
+    const hasAnyPermission = anyPermission.length === 0 || anyPermission.some((item) => hasRolePermission(isAdmin, item, user));
+    if ((adminOnly && !isAdmin) || (superAdminOnly && !isSuperAdmin) || (permission && !hasRolePermission(isAdmin, permission, user)) || !hasAnyPermission) {
+        const destination = getFirstPermittedPath(isAdmin, user);
+        if (destination === location.pathname + location.search) return <Navigate to="/access-denied" replace />;
+        return <Navigate to={destination} replace />;
     }
 
     return children;

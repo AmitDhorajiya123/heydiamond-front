@@ -44,5 +44,5 @@ export const clearAuth = () => {
 };
 
 export const isAdmin = (user) => {
-    return !!user && String(user.role || '').toLowerCase() === 'admin';
+    return !!user && ['admin', 'super_admin'].includes(String(user.role || '').toLowerCase());
 };
