@@ -27,7 +27,7 @@ const formatCurrency = (value) => {
 
 const transactionColumns = [
     { key: 'transaction_action', label: 'Transaction', width: '130px' },
-    { key: 'transaction_status', label: 'Transaction Status', width: '115px' },
+    { key: 'transaction_status', label: 'Current Status', width: '115px' },
     { key: 'transaction_user', label: 'Action User', width: '120px' },
     { key: 'locked_at', label: 'Locked At', width: '130px' },
     { key: 'expires_at', label: 'Expires At', width: '130px' },

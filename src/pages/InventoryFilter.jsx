@@ -370,6 +370,7 @@ const parseFiltersFromParams = (params) => {
         adv,
         keySymbolMode: params.get('symbolMode') || 'contains',
         keySymbols,
+        statuses: commaList(params, 'status'),
         advanceOpen: hasAdv,
         symbolsOpen: keySymbols.length > 0,
     };
@@ -452,6 +453,8 @@ const InventoryFilter = () => {
     const [symbolsOpen, setSymbolsOpen] = useState(() => Boolean(initialState.symbolsOpen));
     const [keySymbolMode, setKeySymbolMode] = useState(() => initialState.keySymbolMode || 'contains');
     const [keySymbols, setKeySymbols] = useState(() => initialState.keySymbols || []);
+    const [statuses, setStatuses] = useState(() => initialState.statuses || []);
+    const [statusOpen, setStatusOpen] = useState(() => Boolean(initialState.statusOpen));
     const [locationOptions, setLocationOptions] = useState(DEFAULT_LOCATION_OPTIONS);
 
     /* ------------------------------------------------------------------ */
@@ -529,6 +532,15 @@ const InventoryFilter = () => {
 
         if (group === 'symbols') {
             setKeySymbols((prev) => {
+                const exists = prev.includes(value);
+                if (selected === exists) return prev;
+                return selected ? [...prev, value] : prev.filter((v) => v !== value);
+            });
+            return;
+        }
+
+        if (group === 'statuses') {
+            setStatuses((prev) => {
                 const exists = prev.includes(value);
                 if (selected === exists) return prev;
                 return selected ? [...prev, value] : prev.filter((v) => v !== value);
@@ -768,6 +780,8 @@ const InventoryFilter = () => {
         setSizeRangeError('');
         setAdv(emptyAdvance);
         setKeySymbols([]);
+        setStatuses([]);
+        setStatusOpen(false);
         setKeySymbolMode('contains');
         sessionStorage.removeItem(SAVED_FILTERS_KEY);
     };
@@ -864,6 +878,9 @@ const InventoryFilter = () => {
             appliedFilters.symbolMode = keySymbolMode;
         }
 
+        /* Inventory and temporary reservation statuses */
+        if (statuses.length) appliedFilters.status = statuses;
+
         /* Remember the form so "Back to Filters" restores every selection,
            and keep the applied payload for a page refresh */
         try {
@@ -880,6 +897,8 @@ const InventoryFilter = () => {
                 adv,
                 keySymbolMode,
                 keySymbols,
+                statuses,
+                statusOpen,
                 advanceOpen,
                 symbolsOpen,
             }));
@@ -1622,6 +1641,48 @@ const InventoryFilter = () => {
                                             <span>{symbol}</span>
                                         </label>
                                     ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* ============ Status (collapsible) ============ */}
+                    <div className="invfilter-advance invfilter-status">
+                        <button
+                            type="button"
+                            className="invfilter-advance-header"
+                            onClick={() => setStatusOpen((v) => !v)}
+                            aria-expanded={statusOpen}
+                        >
+                            <span className="invfilter-advance-title">Status</span>
+                            <span className="invfilter-advance-chevron">
+                                {statusOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                            </span>
+                        </button>
+                        {statusOpen && (
+                            <div className="invfilter-advance-body">
+                                <div className="invfilter-row">
+                                    <div className="invfilter-label-col">
+                                        <span className="invfilter-label">Diamond Status</span>
+                                    </div>
+                                    <div className="invfilter-content">
+                                        <div className="invfilter-tilegroup">
+                                            {['Available', 'Memo', 'Hold', 'Confirm', 'Sold', 'Reserved'].map((status) => (
+                                                <button
+                                                    key={status}
+                                                    type="button"
+                                                    className={`invfilter-tile ${statuses.includes(status) ? 'active' : ''}`}
+                                                    aria-pressed={statuses.includes(status)}
+                                                    onClick={() => setTileSelection('statuses', status, !statuses.includes(status))}
+                                                    data-drag-group="statuses"
+                                                    data-drag-value={status}
+                                                    data-drag-selected={statuses.includes(status)}
+                                                >
+                                                    {status}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         )}
