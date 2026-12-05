@@ -357,6 +357,19 @@ export const allColumns = [
 
 const APPLIED_FILTERS_KEY = 'hd_inventory_applied_filters';
 const FILTER_FORM_KEY = 'hd_inventory_filters';
+const INVENTORY_STATUS_OPTIONS = ['Available', 'Memo', 'Hold', 'Confirm'];
+
+const normalizeInventoryStatusFilter = (value) => {
+    const values = Array.isArray(value)
+        ? value
+        : typeof value === 'string'
+            ? value.split(',')
+            : [];
+    const statusByLowercase = new Map(INVENTORY_STATUS_OPTIONS.map((status) => [status.toLowerCase(), status]));
+    return [...new Set(values
+        .map((status) => statusByLowercase.get(String(status).trim().toLowerCase()))
+        .filter(Boolean))];
+};
 
 // Keep all columns readable while making the wide inventory grid substantially
 // narrower. The full value remains available through the cell hover title.
@@ -401,6 +414,9 @@ const loadAppliedFilters = () => {
         // The API source filter is now sent as an encrypted id. Drop any
         // legacy numeric id that may still be stored in an old session.
         delete parsed.api_client_id;
+        const statuses = normalizeInventoryStatusFilter(parsed.status);
+        if (statuses.length) parsed.status = statuses;
+        else delete parsed.status;
         return parsed;
     } catch (error) {
         return null;
@@ -480,13 +496,17 @@ const parseLegacyFilters = (searchParams) => {
         if (value) initialFilters[key] = value;
     });
 
+    const statuses = normalizeInventoryStatusFilter(initialFilters.status);
+    if (statuses.length) initialFilters.status = statuses;
+    else delete initialFilters.status;
+
     return initialFilters;
 };
 
 const Inventory = () => {
     const { showToast } = useToast();
-    const { isAdmin } = useAuth();
-    const permissions = getRolePermissions(isAdmin);
+    const { isAdmin, user } = useAuth();
+    const permissions = getRolePermissions(isAdmin, user);
     const location = useLocation();
     const navigate = useNavigate();
     const tableRef = useRef(null);
@@ -517,17 +537,21 @@ const Inventory = () => {
         if (location.state?.appliedFilters && typeof location.state.appliedFilters === 'object') {
             const next = { ...location.state.appliedFilters };
             delete next.api_client_id;
+            if (!isAdmin) delete next.status;
             return next;
         }
 
         // 2) Filters kept for this tab (survives refresh)
         const stored = loadAppliedFilters();
         if (stored && typeof stored === 'object') {
+            if (!isAdmin) delete stored.status;
             return stored;
         }
 
         // 3) Legacy URL query params
-        return parseLegacyFilters(new URLSearchParams(location.search || ''));
+        const legacy = parseLegacyFilters(new URLSearchParams(location.search || ''));
+        if (!isAdmin) delete legacy.status;
+        return legacy;
     });
 
     // Sorting is fixed to newest-first; the listing is not sortable from the UI.
@@ -544,6 +568,7 @@ const Inventory = () => {
     const [mediaPreview, setMediaPreview] = useState(null);
     const [selectedDiamondIds, setSelectedDiamondIds] = useState([]);
     const [reserving, setReserving] = useState(false);
+    const selectedStatuses = normalizeInventoryStatusFilter(filters.status);
 
     // Delete confirmation
     const [deleteConfirm, setDeleteConfirm] = useState({
@@ -829,6 +854,28 @@ const Inventory = () => {
         } finally {
             setReserving(false);
         }
+    };
+
+    const toggleInventoryStatus = (status) => {
+        setCurrentPage(1);
+        setFilters((previous) => {
+            const current = normalizeInventoryStatusFilter(previous.status);
+            const nextStatuses = current.includes(status)
+                ? current.filter((value) => value !== status)
+                : [...current, status];
+            const next = { ...previous };
+
+            if (nextStatuses.length) next.status = nextStatuses;
+            else delete next.status;
+
+            try {
+                sessionStorage.setItem(APPLIED_FILTERS_KEY, JSON.stringify(next));
+            } catch (error) {
+                // Session storage may be unavailable; filtering still works for this view.
+            }
+
+            return next;
+        });
     };
 
     useEffect(() => {
@@ -1466,9 +1513,11 @@ const Inventory = () => {
                     showQuickJump={true}
                 />
 
-                {permissions.inventoryReserve && (
-                    <div className="inventory-selection-bar" role="region" aria-label="Selected diamond actions">
-                        <span className="inventory-selection-count">{selectedDiamondIds.length} selected</span>
+                <div className="inventory-selection-bar" role="region" aria-label="Inventory status and selected diamond actions">
+                    <span className="inventory-selection-count">{selectedDiamondIds.length} selected</span>
+
+                    {permissions.inventoryReserve && (
+                        <div className="inventory-selection-actions">
                         <button type="button" className="action-btn-secondary" onClick={handleOpenSelectedDiamond} disabled={reserving || selectedDiamondIds.length !== 1}>
                             Open
                         </button>
@@ -1484,8 +1533,29 @@ const Inventory = () => {
                         <button type="button" className="filter-clear-btn inventory-clear-selection" onClick={() => setSelectedDiamondIds([])} disabled={reserving || selectedDiamondIds.length === 0}>
                             <X size={14} /> Clear
                         </button>
-                    </div>
-                )}
+                        </div>
+                    )}
+
+                    {isAdmin && (
+                        <div className="inventory-status-filter" role="group" aria-label="Filter diamonds by status">
+                            <span className="inventory-status-filter-label">Status</span>
+                            {INVENTORY_STATUS_OPTIONS.map((status) => {
+                                const active = selectedStatuses.includes(status);
+                                return (
+                                    <button
+                                        key={status}
+                                        type="button"
+                                        className={`inventory-status-filter-option${active ? ' active' : ''}`}
+                                        aria-pressed={active}
+                                        onClick={() => toggleInventoryStatus(status)}
+                                    >
+                                        {status}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
             </div>
 
             {/* Media Preview Modal */}
