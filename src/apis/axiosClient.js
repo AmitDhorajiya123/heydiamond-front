@@ -1,5 +1,5 @@
 import axios from "axios";
-import { getToken, clearAuth } from "../utils/authStorage";
+import { getToken, clearAuth, isSessionIdleExpired } from "../utils/authStorage";
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -14,6 +14,17 @@ const api = axios.create({
 api.interceptors.request.use(
     (config) => {
         const token = getToken();
+        const url = config.url || '';
+        const isLoginOrRegister = url.includes('/login') || url.includes('/register');
+
+        if (token && !isLoginOrRegister && isSessionIdleExpired()) {
+            clearAuth();
+            if (window.location.pathname !== '/login') {
+                window.location.href = '/login';
+            }
+            return Promise.reject(new axios.CanceledError('Session expired due to inactivity.'));
+        }
+
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
         }

@@ -69,6 +69,21 @@ export const diamondApi = {
         return response.data;
     },
 
+    // Active reservations backing the Memo, Hold, and Confirm management tabs.
+    reservations: async (params = {}) => {
+        const response = await api.get('/diamonds/reservations', { params });
+        return response.data;
+    },
+
+    // Promote owned Memo/Hold reservations to Confirm; the server checks state
+    // and ownership atomically before writing the diamond and audit history.
+    confirmReservations: async (diamondIds) => {
+        const response = await api.post('/diamonds/reservations/confirm', {
+            diamond_ids: diamondIds,
+        });
+        return response.data;
+    },
+
     // List all configured external API clients (DB driven source list)
     apiClients: async () => {
         const response = await api.get('/diamonds/api-clients');

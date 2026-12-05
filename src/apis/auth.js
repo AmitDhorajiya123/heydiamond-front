@@ -13,8 +13,11 @@ export const authApi = {
     },
 
     // POST /logout (revokes current token)
-    logout: async () => {
-        const response = await api.post('/logout');
+    logout: async (token = null) => {
+        const config = token
+            ? { headers: { Authorization: `Bearer ${token}` } }
+            : undefined;
+        const response = await api.post('/logout', {}, config);
         return response.data;
     },
 
