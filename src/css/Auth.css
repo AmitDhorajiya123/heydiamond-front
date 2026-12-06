@@ -250,3 +250,126 @@ a:focus {
     font-size: 11px;
     font-weight: 400;
 }
+
+.auth-account-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 4px;
+    margin: 0 0 24px;
+    padding: 4px;
+    border: 1px solid var(--color-input-border);
+    border-radius: 12px;
+    background: #f7f4f0;
+}
+
+.auth-account-tab {
+    min-height: 42px;
+    padding: 9px 14px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--color-text-light);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.auth-account-tab:hover {
+    color: var(--color-text-dark);
+}
+
+.auth-account-tab.active {
+    background: #fff;
+    color: var(--color-primary);
+    box-shadow: 0 1px 4px rgba(52, 41, 31, 0.12);
+}
+
+.auth-account-tab:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.register-card.is-supplier {
+    max-width: 760px;
+}
+
+.register-form.supplier-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+    row-gap: 16px;
+}
+
+.register-form.supplier-form .register-submit {
+    grid-column: 1 / -1;
+    margin-top: 0;
+}
+
+.register-form.supplier-form .business-address-field {
+    grid-column: 1 / -1;
+}
+
+.register-form .input-group {
+    min-width: 0;
+}
+
+.register-form .input-group label {
+    line-height: 1.35;
+}
+
+.register-form .input-wrapper input {
+    min-width: 0;
+}
+
+.register-form .input-wrapper textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 92px;
+    padding: 14px 16px 14px 44px;
+    border: 1px solid var(--color-input-border);
+    border-radius: 12px;
+    background-color: var(--color-input-bg);
+    color: var(--color-text-dark);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    resize: vertical;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.register-form .input-wrapper textarea:focus {
+    border-color: var(--color-primary);
+    background-color: #ffffff;
+    box-shadow: 0 0 0 3px rgba(166, 124, 82, 0.1);
+}
+
+.register-form .input-wrapper textarea::placeholder {
+    color: #a0a0a0;
+}
+
+.register-submit {
+    width: 100%;
+}
+
+.auth-submit-progress {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+@media (max-width: 640px) {
+    .register-card.is-supplier {
+        max-width: 480px;
+        padding: 28px 22px;
+    }
+
+    .register-form.supplier-form {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 16px;
+    }
+}

@@ -3644,6 +3644,14 @@ select.form-input {
     white-space: nowrap;
 }
 
+.reservation-export-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
 .reservation-management-panel,
 .reservation-history-panel {
     min-width: 0;
@@ -3976,6 +3984,10 @@ select.form-input {
         align-self: flex-end;
     }
 
+    .reservation-export-button {
+        align-self: flex-end;
+    }
+
     .reservation-history-heading {
         align-items: flex-start;
         flex-direction: column;
@@ -3992,6 +4004,10 @@ select.form-input {
     }
 
     .reservation-history-tools .reservation-refresh {
+        align-self: flex-end;
+    }
+
+    .reservation-history-tools .reservation-export-button {
         align-self: flex-end;
     }
 

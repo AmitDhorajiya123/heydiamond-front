@@ -73,8 +73,8 @@ export const AuthProvider = ({ children }) => {
         return () => { active = false; };
     }, []);
 
-    const login = useCallback(async (email, password) => {
-        const res = await authApi.login({ email, password });
+    const login = useCallback(async (email, password, accountType = 'customer') => {
+        const res = await authApi.login({ email, password, account_type: accountType });
         if (res?.success && res?.data?.access_token) {
             setAuth(res.data.access_token, res.data.user || null);
             recordSessionActivity();

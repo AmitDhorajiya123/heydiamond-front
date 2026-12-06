@@ -1,67 +1,100 @@
 import React, { useState } from 'react';
-import { Mail, Lock, EyeOff, Eye, User, Phone, AlertCircle, Loader2 } from 'lucide-react';
+import {
+    AlertCircle, BadgeCheck, Building2, CreditCard, Eye, EyeOff,
+    Loader2, Lock, Mail, MapPin, Phone, User,
+} from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import '../css/Auth.css';
 import authApi from '../apis/auth';
 import { useToast } from '../context/ToastContext';
 
+const initialValues = {
+    name: '', company_name: '', address: '', gst_number: '', pan_number: '',
+    email: '', mobile_no: '', password: '', password_confirmation: '',
+};
+
 const Register = () => {
     const { showToast } = useToast();
     const navigate = useNavigate();
+    const [accountType, setAccountType] = useState('customer');
+    const [values, setValues] = useState(initialValues);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmation, setShowConfirmation] = useState(false);
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
-    const [mobileNo, setMobileNo] = useState('');
-    const [password, setPassword] = useState('');
-    const [passwordConfirmation, setPasswordConfirmation] = useState('');
     const [errors, setErrors] = useState({});
     const [generalError, setGeneralError] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
-    const clearFieldError = (field) => {
-        if (errors[field]) {
-            setErrors((current) => ({ ...current, [field]: '' }));
-        }
+    const updateField = (field, value) => {
+        setValues((current) => ({ ...current, [field]: value }));
+        setErrors((current) => current[field] ? { ...current, [field]: '' } : current);
     };
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
+    const switchAccountType = (type) => {
+        setAccountType(type);
+        setErrors({});
         setGeneralError('');
-        const newErrors = {};
-        if (!name.trim()) newErrors.name = 'Full name is required.';
-        if (!email.trim()) newErrors.email = 'Email is required.';
-        if (!password) newErrors.password = 'Password is required.';
-        else if (password.length < 8) newErrors.password = 'Password must be at least 8 characters.';
-        if (!passwordConfirmation) newErrors.password_confirmation = 'Please confirm your password.';
-        else if (password !== passwordConfirmation) newErrors.password_confirmation = 'Passwords do not match.';
+    };
 
-        if (Object.keys(newErrors).length > 0) {
-            setErrors(newErrors);
-            return;
+    const validate = () => {
+        const next = {};
+        if (accountType === 'customer') {
+            if (!values.name.trim()) next.name = 'Full name is required.';
+        } else {
+            if (!values.company_name.trim()) next.company_name = 'Company name is required.';
+            if (!values.address.trim()) next.address = 'Address is required.';
+            if (!values.gst_number.trim()) next.gst_number = 'GST number is required.';
+            else if (!/^[0-9A-Z]{15}$/.test(values.gst_number.trim().toUpperCase())) next.gst_number = 'Enter a valid 15-character GST number.';
+            if (!values.pan_number.trim()) next.pan_number = 'PAN number is required.';
+            else if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(values.pan_number.trim().toUpperCase())) next.pan_number = 'Enter a valid PAN number.';
+            if (values.gst_number.trim().length === 15
+                && values.pan_number.trim().length === 10
+                && values.gst_number.trim().toUpperCase().slice(2, 12) !== values.pan_number.trim().toUpperCase()) {
+                next.gst_number = 'GST Number must contain the entered PAN Number.';
+            }
+            if (!values.mobile_no.trim()) next.mobile_no = 'Mobile number is required.';
         }
+        if (!values.email.trim()) next.email = 'Email is required.';
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) next.email = 'Enter a valid email address.';
+        if (!values.password) next.password = 'Password is required.';
+        else if (values.password.length < 8) next.password = 'Password must be at least 8 characters.';
+        if (!values.password_confirmation) next.password_confirmation = 'Please confirm your password.';
+        else if (values.password !== values.password_confirmation) next.password_confirmation = 'Passwords do not match.';
+        return next;
+    };
+
+    const handleSubmit = async (event) => {
+        event.preventDefault();
+        setGeneralError('');
+        const nextErrors = validate();
+        setErrors(nextErrors);
+        if (Object.keys(nextErrors).length) return;
 
         setSubmitting(true);
-
         try {
-            const response = await authApi.register({
-                name: name.trim(),
-                email: email.trim(),
-                mobile_no: mobileNo.trim() || null,
-                password,
-                password_confirmation: passwordConfirmation,
-            });
+            const payload = {
+                account_type: accountType,
+                name: accountType === 'supplier' ? values.company_name.trim() : values.name.trim(),
+                email: values.email.trim(),
+                mobile_no: values.mobile_no.trim() || null,
+                password: values.password,
+                password_confirmation: values.password_confirmation,
+            };
+            if (accountType === 'supplier') {
+                payload.company_name = values.company_name.trim();
+                payload.address = values.address.trim();
+                payload.gst_number = values.gst_number.trim().toUpperCase();
+                payload.pan_number = values.pan_number.trim().toUpperCase();
+            }
 
+            const response = await authApi.register(payload);
             showToast(response?.message || 'Registration successful. Please sign in.', 'success');
-            navigate('/login', { replace: true });
+            navigate('/login', { replace: true, state: { accountType } });
         } catch (error) {
             const data = error?.response?.data;
             const fieldErrors = {};
-
             Object.entries(data?.errors || {}).forEach(([field, messages]) => {
                 fieldErrors[field] = Array.isArray(messages) ? messages[0] : String(messages);
             });
-
             setErrors(fieldErrors);
             setGeneralError(data?.message || 'Registration failed. Please check your details.');
         } finally {
@@ -69,16 +102,79 @@ const Register = () => {
         }
     };
 
+    const renderField = ({ id, label, icon: Icon, type = 'text', placeholder, autoComplete, maxLength, required = true, transform, multiline = false }) => {
+        const FieldControl = multiline ? 'textarea' : 'input';
+
+        return (
+        <div className={`input-group${multiline ? ' business-address-field' : ''}`} key={id}>
+            <label htmlFor={id}>{label}{!required && <span className="optional-label"> (Optional)</span>}</label>
+            <div className="input-wrapper">
+                <Icon className="input-icon" size={18} />
+                <FieldControl
+                    id={id}
+                    name={id}
+                    {...(!multiline ? { type } : { rows: 3, className: 'auth-textarea' })}
+                    placeholder={placeholder}
+                    value={values[id]}
+                    autoComplete={autoComplete}
+                    maxLength={maxLength}
+                    required={required}
+                    disabled={submitting}
+                    onChange={(event) => updateField(id, transform ? transform(event.target.value) : event.target.value)}
+                />
+            </div>
+            {errors[id] && <span className="error-text">{errors[id]}</span>}
+        </div>
+        );
+    };
+
+    const renderPasswordField = (id, label, visible, setVisible, autoComplete) => (
+        <div className="input-group" key={id}>
+            <label htmlFor={id}>{label}</label>
+            <div className="input-wrapper">
+                <Lock className="input-icon" size={18} />
+                <input
+                    type={visible ? 'text' : 'password'}
+                    id={id}
+                    name={id}
+                    placeholder="••••••••"
+                    value={values[id]}
+                    autoComplete={autoComplete}
+                    disabled={submitting}
+                    onChange={(event) => updateField(id, event.target.value)}
+                />
+                <button type="button" className="toggle-password" onClick={() => setVisible(!visible)} aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}>
+                    {visible ? <Eye size={18} /> : <EyeOff size={18} />}
+                </button>
+            </div>
+            {errors[id] && <span className="error-text">{errors[id]}</span>}
+        </div>
+    );
+
     return (
         <div className="login-container">
-            <div className="login-background"></div>
-            <div className="login-card">
+            <div className="login-background" />
+            <main className={`login-card register-card${accountType === 'supplier' ? ' is-supplier' : ''}`}>
                 <div className="logo-container">
                     <img src="/logo.png" alt="Hey Diamond Logo" className="logo" />
                 </div>
 
+                <div className="auth-account-tabs" role="group" aria-label="Choose account type">
+                    {['customer', 'supplier'].map((type) => (
+                        <button
+                            key={type}
+                            type="button"
+                            aria-pressed={accountType === type}
+                            className={`auth-account-tab${accountType === type ? ' active' : ''}`}
+                            onClick={() => switchAccountType(type)}
+                        >
+                            {type === 'customer' ? 'Customer' : 'Supplier'}
+                        </button>
+                    ))}
+                </div>
+
                 <h1 className="title">Create Account</h1>
-                <p className="subtitle">Create your customer account</p>
+                <p className="subtitle">Create your {accountType} account</p>
 
                 {generalError && (
                     <div className="auth-alert" role="alert">
@@ -87,118 +183,24 @@ const Register = () => {
                     </div>
                 )}
 
-                <form className="login-form" onSubmit={handleSubmit} noValidate>
-                    <div className="input-group">
-                        <label htmlFor="name">Full Name</label>
-                        <div className="input-wrapper">
-                            <User className="input-icon" size={18} />
-                            <input
-                                type="text"
-                                id="name"
-                                placeholder="John Doe"
-                                value={name}
-                                onChange={(e) => {
-                                    setName(e.target.value);
-                                    clearFieldError('name');
-                                }}
-                            />
-                        </div>
-                        {errors.name && <span className="error-text">{errors.name}</span>}
-                    </div>
+                <form className={`login-form register-form${accountType === 'supplier' ? ' supplier-form' : ''}`} onSubmit={handleSubmit} noValidate>
+                    {accountType === 'customer' ? renderField({ id: 'name', label: 'Full Name', icon: User, placeholder: 'John Doe', autoComplete: 'name' }) : (
+                        <>
+                            {renderField({ id: 'company_name', label: 'Company Name', icon: Building2, placeholder: 'Company legal name', autoComplete: 'organization', maxLength: 255 })}
+                            {renderField({ id: 'address', label: 'Business Address', icon: MapPin, placeholder: 'Street, city, state, postal code', autoComplete: 'street-address', maxLength: 500, multiline: true })}
+                            {renderField({ id: 'gst_number', label: 'GST Number', icon: BadgeCheck, placeholder: '15-character GSTIN', maxLength: 15, autoComplete: 'off', transform: (value) => value.toUpperCase() })}
+                            {renderField({ id: 'pan_number', label: 'PAN Number', icon: CreditCard, placeholder: 'ABCDE1234F', maxLength: 10, autoComplete: 'off', transform: (value) => value.toUpperCase() })}
+                        </>
+                    )}
 
-                    <div className="input-group">
-                        <label htmlFor="email">Email Address</label>
-                        <div className="input-wrapper">
-                            <Mail className="input-icon" size={18} />
-                            <input
-                                type="email"
-                                id="email"
-                                placeholder="heydiamond111@gmail.com"
-                                value={email}
-                                onChange={(e) => {
-                                    setEmail(e.target.value);
-                                    clearFieldError('email');
-                                }}
-                            />
-                        </div>
-                        {errors.email && <span className="error-text">{errors.email}</span>}
-                    </div>
+                    {renderField({ id: 'email', label: 'Email Address', icon: Mail, type: 'email', placeholder: 'name@example.com', autoComplete: 'email' })}
+                    {renderField({ id: 'mobile_no', label: 'Mobile Number', icon: Phone, type: 'tel', placeholder: '+91 98765 43210', autoComplete: 'tel', required: accountType === 'supplier' })}
+                    {renderPasswordField('password', 'Password', showPassword, setShowPassword, 'new-password')}
+                    {renderPasswordField('password_confirmation', 'Confirm Password', showConfirmation, setShowConfirmation, 'new-password')}
 
-                    <div className="input-group">
-                        <label htmlFor="mobile_no">Mobile Number <span className="optional-label">(Optional)</span></label>
-                        <div className="input-wrapper">
-                            <Phone className="input-icon" size={18} />
-                            <input
-                                type="tel"
-                                id="mobile_no"
-                                placeholder="+91 98765 43210"
-                                value={mobileNo}
-                                autoComplete="tel"
-                                disabled={submitting}
-                                onChange={(e) => setMobileNo(e.target.value)}
-                            />
-                        </div>
-                    </div>
-
-                    <div className="input-group">
-                        <label htmlFor="password">Password</label>
-                        <div className="input-wrapper">
-                            <Lock className="input-icon" size={18} />
-                            <input
-                                type={showPassword ? "text" : "password"}
-                                id="password"
-                                placeholder="••••••••"
-                                value={password}
-                                onChange={(e) => {
-                                    setPassword(e.target.value);
-                                    clearFieldError('password');
-                                }}
-                            />
-                            <button
-                                type="button"
-                                className="toggle-password"
-                                onClick={() => setShowPassword(!showPassword)}
-                                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                            >
-                                {showPassword ? <Eye size={18} /> : <EyeOff size={18} />}
-                            </button>
-                        </div>
-                        {errors.password && <span className="error-text">{errors.password}</span>}
-                    </div>
-
-                    <div className="input-group">
-                        <label htmlFor="password_confirmation">Confirm Password</label>
-                        <div className="input-wrapper">
-                            <Lock className="input-icon" size={18} />
-                            <input
-                                type={showConfirmation ? 'text' : 'password'}
-                                id="password_confirmation"
-                                placeholder="••••••••"
-                                value={passwordConfirmation}
-                                autoComplete="new-password"
-                                disabled={submitting}
-                                onChange={(e) => {
-                                    setPasswordConfirmation(e.target.value);
-                                    clearFieldError('password_confirmation');
-                                }}
-                            />
-                            <button
-                                type="button"
-                                className="toggle-password"
-                                onClick={() => setShowConfirmation(!showConfirmation)}
-                                aria-label={showConfirmation ? 'Hide confirmation password' : 'Show confirmation password'}
-                            >
-                                {showConfirmation ? <Eye size={18} /> : <EyeOff size={18} />}
-                            </button>
-                        </div>
-                        {errors.password_confirmation && <span className="error-text">{errors.password_confirmation}</span>}
-                    </div>
-
-                    <button type="submit" className="submit-button" disabled={submitting}>
+                    <button type="submit" className="submit-button register-submit" disabled={submitting}>
                         {submitting ? (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                                <Loader2 size={18} className="spin" /> CREATING ACCOUNT...
-                            </span>
+                            <span className="auth-submit-progress"><Loader2 size={18} className="spin" /> CREATING ACCOUNT...</span>
                         ) : 'CREATE ACCOUNT'}
                     </button>
                 </form>
@@ -206,7 +208,7 @@ const Register = () => {
                 <div className="register-link">
                     Already have an account? <Link to="/login">Sign In</Link>
                 </div>
-            </div>
+            </main>
         </div>
     );
 };

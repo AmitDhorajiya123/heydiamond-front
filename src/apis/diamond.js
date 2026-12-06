@@ -69,6 +69,9 @@ export const diamondApi = {
         return response.data;
     },
 
+    exportReservations: async (payload) => api.post('/diamonds/reservations/export', payload, { responseType: 'blob' }),
+    exportTransactions: async (payload) => api.post('/diamonds/transactions/export', payload, { responseType: 'blob' }),
+
     // Active reservations backing the Memo, Hold, and Confirm management tabs.
     reservations: async (params = {}) => {
         const response = await api.get('/diamonds/reservations', { params });

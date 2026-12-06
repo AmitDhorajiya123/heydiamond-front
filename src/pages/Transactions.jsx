@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ExternalLink, History, ImageIcon, Loader2, Play, RefreshCw, Search, Video } from 'lucide-react';
+import { ExternalLink, FileSpreadsheet, History, ImageIcon, Loader2, Play, RefreshCw, Search, Video } from 'lucide-react';
 import Layout from '../components/Layout';
 import Pagination from '../components/Pagination';
 import ConfirmModal from '../components/ConfirmModal';
@@ -8,6 +8,7 @@ import { allColumns, MediaPreviewModal } from './Inventory';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { getIndianDateTimeParts } from '../utils/dateTime';
+import { createExportFileName, downloadFileResponse, getDownloadErrorMessage } from '../utils/fileDownload';
 
 const RESERVATION_TABS = [
     { key: 'memo', label: 'Memo' },
@@ -54,6 +55,14 @@ const formatCurrency = (value) => {
         : String(value);
 };
 
+const mapHistoryLog = (log) => ({
+    ...log.diamond,
+    ...log,
+    previous_status: log.previous_status || 'available',
+    status_after_action: eventStatusLabel(log),
+    transaction_user: log.user_name || 'System',
+});
+
 const detailColumns = allColumns.filter((column) => (
     !['id', 'status', 'created_at', 'updated_at'].includes(column.key)
 ));
@@ -94,6 +103,7 @@ const Transactions = () => {
     const [pendingDiamonds, setPendingDiamonds] = useState([]);
     const [selectedReservationIds, setSelectedReservationIds] = useState([]);
     const [confirming, setConfirming] = useState(false);
+    const [exporting, setExporting] = useState('');
     const [historyOpen, setHistoryOpen] = useState(false);
     const [historyLogs, setHistoryLogs] = useState([]);
     const [historyPage, setHistoryPage] = useState(1);
@@ -195,13 +205,7 @@ const Transactions = () => {
         return () => window.clearTimeout(timeoutId);
     }, [historySearchInput, historySearch]);
 
-    const historyRows = useMemo(() => historyLogs.map((log) => ({
-        ...log.diamond,
-        ...log,
-        previous_status: log.previous_status || 'available',
-        status_after_action: eventStatusLabel(log),
-        transaction_user: log.user_name || 'System',
-    })), [historyLogs]);
+    const historyRows = useMemo(() => historyLogs.map(mapHistoryLog), [historyLogs]);
 
     const selectableReservations = activeStatus === 'confirm' ? [] : reservations;
     const allVisibleSelected = selectableReservations.length > 0
@@ -244,6 +248,42 @@ const Transactions = () => {
             await loadReservations();
         } finally {
             setConfirming(false);
+        }
+    };
+
+    const handleExportReservations = async () => {
+        const status = activeStatus;
+        const searchTerm = searchInput.trim();
+        setExporting('reservations');
+        try {
+            const response = await diamondApi.exportReservations({
+                status,
+                search: searchTerm || undefined,
+                columns: reservationColumns.map(({ key, label }) => ({ key, label })),
+            });
+            downloadFileResponse(response, createExportFileName(`${status}-diamonds`));
+            showToast(`${displayLabel(status)} diamond export downloaded.`, 'success');
+        } catch (error) {
+            showToast(await getDownloadErrorMessage(error, 'Unable to export diamonds.'), 'error');
+        } finally {
+            setExporting('');
+        }
+    };
+
+    const handleExportHistory = async () => {
+        const searchTerm = historySearchInput.trim();
+        setExporting('history');
+        try {
+            const response = await diamondApi.exportTransactions({
+                search: searchTerm || undefined,
+                columns: historyColumns.map(({ key, label }) => ({ key, label })),
+            });
+            downloadFileResponse(response, createExportFileName('activity-history'));
+            showToast('Activity history export downloaded.', 'success');
+        } catch (error) {
+            showToast(await getDownloadErrorMessage(error, 'Unable to export activity history.'), 'error');
+        } finally {
+            setExporting('');
         }
     };
 
@@ -376,6 +416,15 @@ const Transactions = () => {
                                 <RefreshCw size={16} className={loading ? 'spin' : ''} />
                                 Refresh
                             </button>
+                            <button
+                                type="button"
+                                className="submit-button secondary reservation-export-button"
+                                onClick={() => void handleExportReservations()}
+                                disabled={loading || Boolean(exporting)}
+                            >
+                                <FileSpreadsheet size={16} />
+                                {exporting === 'reservations' ? 'Preparing Excel…' : 'Export Excel'}
+                            </button>
                         </div>
                     </div>
 
@@ -491,6 +540,15 @@ const Transactions = () => {
                                 <button type="button" className="submit-button secondary reservation-refresh" onClick={() => void loadHistory()} disabled={historyLoading}>
                                     <RefreshCw size={16} className={historyLoading ? 'spin' : ''} />
                                     Refresh
+                                </button>
+                                <button
+                                    type="button"
+                                    className="submit-button secondary reservation-export-button"
+                                    onClick={() => void handleExportHistory()}
+                                    disabled={historyLoading || Boolean(exporting)}
+                                >
+                                    <FileSpreadsheet size={16} />
+                                    {exporting === 'history' ? 'Preparing Excel…' : 'Export Excel'}
                                 </button>
                             </div>
                         </div>

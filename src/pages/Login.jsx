@@ -15,6 +15,7 @@ const Login = () => {
     const { showToast } = useToast();
 
     const [showPassword, setShowPassword] = useState(false);
+    const [accountType, setAccountType] = useState(location.state?.accountType === 'supplier' ? 'supplier' : 'customer');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [errors, setErrors] = useState({});
@@ -47,7 +48,7 @@ const Login = () => {
 
         setSubmitting(true);
         try {
-            const res = await login(email.trim(), password);
+            const res = await login(email.trim(), password, accountType);
             if (res?.success) {
                 showToast(res?.message || 'Login successful! Welcome back.', 'success');
                 navigate(location.state?.from || getFirstPermittedPath(false, res?.data?.user), { replace: true });
@@ -87,8 +88,26 @@ const Login = () => {
                     <img src="/logo.png" alt="Hey Diamond Logo" className="logo" />
                 </div>
 
-                <h1 className="title">Welcome Back</h1>
-                <p className="subtitle">Access your premium diamond trading account</p>
+                <div className="auth-account-tabs" role="group" aria-label="Sign in as">
+                    {['customer', 'supplier'].map((type) => (
+                        <button
+                            key={type}
+                            type="button"
+                            aria-pressed={accountType === type}
+                            className={`auth-account-tab${accountType === type ? ' active' : ''}`}
+                            onClick={() => {
+                                setAccountType(type);
+                                setErrors({});
+                                setGeneralError('');
+                            }}
+                        >
+                            {type === 'customer' ? 'Customer' : 'Supplier'}
+                        </button>
+                    ))}
+                </div>
+
+                <h1 className="title">{accountType === 'supplier' ? 'Supplier Sign In' : 'Welcome Back'}</h1>
+                <p className="subtitle">{accountType === 'supplier' ? 'Access your supplier account' : 'Access your customer account'}</p>
 
                 {generalError && (
                     <div className="auth-alert" role="alert">
