@@ -62,11 +62,11 @@ const StatusPill = ({ status }) => {
 const getImportReason = (message) => {
     if (!message) return '—';
 
-    if (/Duplicate CSV column/i.test(message)) {
+    if (/Duplicate (CSV|spreadsheet) column/i.test(message)) {
         return 'Column format not matched: duplicate column.';
     }
 
-    if (/Unsupported CSV column/i.test(message)) {
+    if (/Unsupported (CSV|spreadsheet) column/i.test(message)) {
         return 'Column format not matched: unsupported column.';
     }
 
@@ -83,7 +83,7 @@ const getImportReason = (message) => {
     }
 
     if (/missing from storage|Unable to read|no header/i.test(message)) {
-        return 'CSV file cannot be read.';
+        return 'Import file cannot be read.';
     }
 
     if (/stale/i.test(message)) {
@@ -91,7 +91,7 @@ const getImportReason = (message) => {
     }
 
     if (/Parse failed/i.test(message)) {
-        return 'CSV parsing failed.';
+        return 'Import file parsing failed.';
     }
 
     if (/Process failed/i.test(message)) {
@@ -217,7 +217,7 @@ const ImportPanel = () => {
         setUploadError('');
 
         if (!file) {
-            setUploadError('Please choose a .csv file.');
+            setUploadError('Please choose a CSV or Excel (.xlsx) file.');
             return;
         }
 
@@ -225,13 +225,13 @@ const ImportPanel = () => {
 
         try {
             const res = await importsApi.upload(file);
-            showToast(res?.message || 'CSV uploaded successfully.', 'success');
+            showToast(res?.message || 'Import file uploaded successfully.', 'success');
             setFile(null);
             event.target.reset();
             setPage(1);
             await fetchImports(1);
         } catch (err) {
-            const message = err?.response?.data?.message || err?.message || 'Failed to upload CSV.';
+            const message = err?.response?.data?.message || err?.message || 'Failed to upload import file.';
             setUploadError(message);
             showToast(message, 'error');
         } finally {
@@ -242,7 +242,7 @@ const ImportPanel = () => {
     return (
         <>
             <div className="table-header">
-                <h1 className="table-title">CSV Import</h1>
+                <h1 className="table-title">CSV &amp; Excel Import</h1>
             </div>
 
             {!isAdminUser && (
@@ -252,10 +252,10 @@ const ImportPanel = () => {
                 </div>
                 <div className="import-upload-fields">
                     <div className="form-group">
-                        <label className="form-label">CSV File <span className="required">*</span></label>
+                        <label className="form-label">CSV or Excel File <span className="required">*</span></label>
                         <input
                             type="file"
-                            accept=".csv,text/csv"
+                            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                             className="form-input"
                             onChange={(e) => {
                                 setFile(e.target.files?.[0] || null);
@@ -273,7 +273,7 @@ const ImportPanel = () => {
                     ) : (
                         <>
                             <UploadCloud size={15} style={{ marginRight: '8px' }} />
-                            Upload CSV
+                            Upload File
                         </>
                     )}
                 </button>
@@ -283,7 +283,7 @@ const ImportPanel = () => {
                     </div>
                 )}
                 <p className="import-upload-hint">
-                    Upload only real <strong>.csv</strong> files. Excel workbooks (.xls/.xlsx) are rejected — export them as CSV first.
+                    Upload a <strong>.csv</strong> or <strong>.xlsx</strong> file (the first worksheet is imported). Legacy <strong>.xls</strong> workbooks are not supported; save them as .xlsx or CSV first.
                 </p>
             </form>
             )}

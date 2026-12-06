@@ -85,9 +85,9 @@ const Layout = ({ children, headerAction = null }) => {
                         </Link>
                     )}
                     {permissions.imports && (
-                        <Link to="/api-client?tab=import" className={`nav-item ${isActive('/api-client') && location.search.includes('tab=import') ? 'active' : ''}`} title="CSV Import">
+                        <Link to="/api-client?tab=import" className={`nav-item ${isActive('/api-client') && location.search.includes('tab=import') ? 'active' : ''}`} title="CSV & Excel Import">
                             <FileSpreadsheet size={20} />
-                            <span>CSV Import</span>
+                            <span>CSV & Excel Import</span>
                         </Link>
                     )}
                     {permissions.markup && (
