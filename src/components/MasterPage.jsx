@@ -594,7 +594,7 @@ const MasterPage = ({ config }) => {
                                                 className={`form-input ${formErrors[field.key] ? 'error' : ''}`}
                                                 value={formData[field.key]}
                                                 onChange={handleInputChange}
-                                                placeholder={field.placeholder || `Enter ${field.label.toLowerCase()}`}
+                                                placeholder={field.placeholder || `Please enter ${field.label.toLowerCase()}`}
                                                 maxLength={field.maxLength}
                                                 min={field.min}
                                                 step={field.type === 'decimal' ? (field.step || 'any') : (field.type === 'number' ? 1 : undefined)}

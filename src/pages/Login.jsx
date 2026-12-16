@@ -124,7 +124,7 @@ const Login = () => {
                             <input
                                 type="email"
                                 id="email"
-                                placeholder="heydiamond111@gmail.com"
+                                placeholder="Please enter email address"
                                 value={email}
                                 autoComplete="email"
                                 disabled={submitting}
@@ -144,7 +144,7 @@ const Login = () => {
                             <input
                                 type={showPassword ? "text" : "password"}
                                 id="password"
-                                placeholder="••••••••"
+                                placeholder="Please enter password"
                                 value={password}
                                 autoComplete="current-password"
                                 disabled={submitting}

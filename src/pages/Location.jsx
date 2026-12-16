@@ -11,9 +11,9 @@ const Location = () => (
             displayField: 'location_code',
             api: locationApi,
             fields: [
-                { key: 'location_code', label: 'Code', required: true, maxLength: 10, mono: true, placeholder: 'Enter location code (e.g. INDIA)' },
-                { key: 'location_name', label: 'Name', required: true, maxLength: 100, placeholder: 'Enter location name' },
-                { key: 'display_order', label: 'Display Order', type: 'number', placeholder: '0' },
+                { key: 'location_code', label: 'Code', required: true, maxLength: 10, mono: true, placeholder: 'Please enter location code' },
+                { key: 'location_name', label: 'Name', required: true, maxLength: 100, placeholder: 'Please enter location name' },
+                { key: 'display_order', label: 'Display Order', type: 'number', placeholder: 'Please enter display order' },
             ],
         }}
     />

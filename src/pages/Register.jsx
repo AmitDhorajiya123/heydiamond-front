@@ -137,7 +137,7 @@ const Register = () => {
                     type={visible ? 'text' : 'password'}
                     id={id}
                     name={id}
-                    placeholder="••••••••"
+                    placeholder={`Please enter ${label.toLowerCase()}`}
                     value={values[id]}
                     autoComplete={autoComplete}
                     disabled={submitting}
@@ -184,17 +184,17 @@ const Register = () => {
                 )}
 
                 <form className={`login-form register-form${accountType === 'supplier' ? ' supplier-form' : ''}`} onSubmit={handleSubmit} noValidate>
-                    {accountType === 'customer' ? renderField({ id: 'name', label: 'Full Name', icon: User, placeholder: 'John Doe', autoComplete: 'name' }) : (
+                    {accountType === 'customer' ? renderField({ id: 'name', label: 'Full Name', icon: User, placeholder: 'Please enter full name', autoComplete: 'name' }) : (
                         <>
-                            {renderField({ id: 'company_name', label: 'Company Name', icon: Building2, placeholder: 'Company legal name', autoComplete: 'organization', maxLength: 255 })}
-                            {renderField({ id: 'address', label: 'Business Address', icon: MapPin, placeholder: 'Street, city, state, postal code', autoComplete: 'street-address', maxLength: 500, multiline: true })}
-                            {renderField({ id: 'gst_number', label: 'GST Number', icon: BadgeCheck, placeholder: '15-character GSTIN', maxLength: 15, autoComplete: 'off', transform: (value) => value.toUpperCase() })}
-                            {renderField({ id: 'pan_number', label: 'PAN Number', icon: CreditCard, placeholder: 'ABCDE1234F', maxLength: 10, autoComplete: 'off', transform: (value) => value.toUpperCase() })}
+                            {renderField({ id: 'company_name', label: 'Company Name', icon: Building2, placeholder: 'Please enter company name', autoComplete: 'organization', maxLength: 255 })}
+                            {renderField({ id: 'address', label: 'Business Address', icon: MapPin, placeholder: 'Please enter business address', autoComplete: 'street-address', maxLength: 500, multiline: true })}
+                            {renderField({ id: 'gst_number', label: 'GST Number', icon: BadgeCheck, placeholder: 'Please enter GST number', maxLength: 15, autoComplete: 'off', transform: (value) => value.toUpperCase() })}
+                            {renderField({ id: 'pan_number', label: 'PAN Number', icon: CreditCard, placeholder: 'Please enter PAN number', maxLength: 10, autoComplete: 'off', transform: (value) => value.toUpperCase() })}
                         </>
                     )}
 
-                    {renderField({ id: 'email', label: 'Email Address', icon: Mail, type: 'email', placeholder: 'name@example.com', autoComplete: 'email' })}
-                    {renderField({ id: 'mobile_no', label: 'Mobile Number', icon: Phone, type: 'tel', placeholder: '+91 98765 43210', autoComplete: 'tel', required: accountType === 'supplier' })}
+                    {renderField({ id: 'email', label: 'Email Address', icon: Mail, type: 'email', placeholder: 'Please enter email address', autoComplete: 'email' })}
+                    {renderField({ id: 'mobile_no', label: 'Mobile Number', icon: Phone, type: 'tel', placeholder: 'Please enter mobile number', autoComplete: 'tel', required: accountType === 'supplier' })}
                     {renderPasswordField('password', 'Password', showPassword, setShowPassword, 'new-password')}
                     {renderPasswordField('password_confirmation', 'Confirm Password', showConfirmation, setShowConfirmation, 'new-password')}
 

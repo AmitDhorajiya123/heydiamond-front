@@ -276,7 +276,7 @@ const ApiClientPage = () => {
                                         className="form-input"
                                         value={form.name}
                                         onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-                                        placeholder="e.g. NoMDiamonds"
+                                        placeholder="Please enter API name"
                                         autoFocus
                                     />
                                 </div>
@@ -289,7 +289,7 @@ const ApiClientPage = () => {
                                         className="form-input"
                                         value={form.url}
                                         onChange={(e) => setForm((prev) => ({ ...prev, url: e.target.value }))}
-                                        placeholder="https://example.com/api/diamonds"
+                                        placeholder="Please enter API URL"
                                     />
                                 </div>
 

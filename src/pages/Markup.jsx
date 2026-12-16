@@ -622,7 +622,7 @@ const MarkupPage = () => {
                                                 inputMode="decimal"
                                                 value={form.markup}
                                                 onChange={(e) => setForm((prev) => ({ ...prev, markup: sanitizePercentageInput(e.target.value) }))}
-                                                placeholder="0.00"
+                                                placeholder="Please enter default markup %"
                                                 disabled={saving || customerLoading}
                                             />
                                             <p className="form-help">
@@ -682,7 +682,7 @@ const MarkupPage = () => {
                                                                         inputMode="decimal"
                                                                         value={range.min_value}
                                                                         onChange={(e) => updateRange(index, 'min_value', sanitizeDecimalInput(e.target.value))}
-                                                                        placeholder="0"
+                                                                        placeholder="Please enter min ct"
                                                                         disabled={saving || customerLoading}
                                                                     />
                                                                     <input
@@ -691,7 +691,7 @@ const MarkupPage = () => {
                                                                         inputMode="decimal"
                                                                         value={range.max_value}
                                                                         onChange={(e) => updateRange(index, 'max_value', sanitizeDecimalInput(e.target.value))}
-                                                                        placeholder="All"
+                                                                        placeholder="Please enter max ct"
                                                                         disabled={saving || customerLoading}
                                                                     />
                                                                     <input
@@ -700,7 +700,7 @@ const MarkupPage = () => {
                                                                         inputMode="decimal"
                                                                         value={range.white_markup}
                                                                         onChange={(e) => updateRange(index, 'white_markup', sanitizePercentageInput(e.target.value))}
-                                                                        placeholder="0.00"
+                                                                        placeholder="Please enter white %"
                                                                         disabled={saving || customerLoading}
                                                                     />
                                                                     <input
@@ -709,7 +709,7 @@ const MarkupPage = () => {
                                                                         inputMode="decimal"
                                                                         value={range.color_markup}
                                                                         onChange={(e) => updateRange(index, 'color_markup', sanitizePercentageInput(e.target.value))}
-                                                                        placeholder="0.00"
+                                                                        placeholder="Please enter color %"
                                                                         disabled={saving || customerLoading}
                                                                     />
                                                                     <button

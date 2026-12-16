@@ -40,7 +40,7 @@ const ForgotPassword = () => {
                             <input
                                 type="email"
                                 id="email"
-                                placeholder="heydiamond111@gmail.com"
+                                placeholder="Please enter email address"
                                 value={email}
                                 onChange={(e) => {
                                     setEmail(e.target.value);

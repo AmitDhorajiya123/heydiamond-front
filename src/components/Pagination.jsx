@@ -210,7 +210,7 @@ const Pagination = ({
                             type="number"
                             min="1"
                             max={safeTotalPages}
-                            placeholder={String(safeCurrentPage)}
+                            placeholder="Please enter page number"
                             value={jumpInput}
                             onChange={(e) => setJumpInput(e.target.value)}
                             className="pagination-jump-input"
